@@ -537,6 +537,9 @@ export function buildCity(scene, opts={}){
       }`
   });
   const sky=new THREE.Mesh(skyGeo,skyMat); scene.add(sky);
+  // السما بتتبع الكاميرا — من غير كده طرف الكرة بيعدي الـ far plane و يبان كتلة سودة دايرة في السما
+  sky.onBeforeRender=(r,sc,cam)=>{ if(cam) sky.position.copy(cam.position); };
+  sky.frustumCulled=false;
   scene.fog=FOGON?new THREE.FogExp2(0x111a28,0.0072):null;
 
   // ===== إضاءة =====
