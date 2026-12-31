@@ -237,7 +237,7 @@ function loop(){
   if(fpsAcc>0.5){
     fpsShown=Math.round(fpsN/fpsAcc); fpsAcc=0; fpsN=0;
     el('fps').textContent=fpsShown+' FPS · '+(quality==='low'?'منخفض':'متوسط');
-    if(running&&quality==='medium'){
+    if(running&&quality==='medium'&&!window.__noAuto){
       lowFpsCount=fpsShown<26?lowFpsCount+1:0;
       if(lowFpsCount>6){ lowFpsCount=0; rebuildCity('low'); }
     }
