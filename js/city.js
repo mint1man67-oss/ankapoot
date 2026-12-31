@@ -183,6 +183,37 @@ export function buildCity(scene, opts={}){
     if(signMeshes.length>=NSIGNS) break;
   }
 
+  // ===== أرصفة =====
+  const walkGeos=[];
+  const WH=0.18, WW=2.4;
+  for(let bx=-R;bx<=R;bx++)for(let bz=-R;bz<=R;bz++){
+    const cx=bx*CELL, cz=bz*CELL, h=BLOCK/2+WW/2;
+    const g1=new THREE.BoxGeometry(BLOCK+WW*2,WH,WW); g1.translate(cx,WH/2,cz+h); walkGeos.push(g1);
+    const g2=new THREE.BoxGeometry(BLOCK+WW*2,WH,WW); g2.translate(cx,WH/2,cz-h); walkGeos.push(g2);
+    const g3=new THREE.BoxGeometry(WW,WH,BLOCK); g3.translate(cx+h,WH/2,cz); walkGeos.push(g3);
+    const g4=new THREE.BoxGeometry(WW,WH,BLOCK); g4.translate(cx-h,WH/2,cz); walkGeos.push(g4);
+  }
+  if(walkGeos.length){
+    const wm=new THREE.Mesh(mergeGeometries(walkGeos,false),
+      new THREE.MeshStandardMaterial({color:0x9aa0a6,roughness:0.95}));
+    group.add(wm);
+  }
+
+  // ===== خطوط الطريق =====
+  const lineGeos=[];
+  for(let k=-R;k<=R;k++){
+    const road=k*CELL+CELL/2;
+    for(let t=-CELL*(R+1);t<CELL*(R+1);t+=9){
+      const g1=new THREE.PlaneGeometry(0.16,3.4); g1.rotateX(-Math.PI/2); g1.translate(road,0.03,t); lineGeos.push(g1);
+      const g2=new THREE.PlaneGeometry(3.4,0.16); g2.rotateX(-Math.PI/2); g2.translate(t,0.03,road); lineGeos.push(g2);
+    }
+  }
+  if(lineGeos.length){
+    const lm=new THREE.Mesh(mergeGeometries(lineGeos,false),
+      new THREE.MeshBasicMaterial({color:0xd8d4c4,transparent:true,opacity:0.55}));
+    group.add(lm);
+  }
+
   // ===== أعمدة النور + برك نور (instanced) =====
   const lampPos=[];
   for(let bx=-R;bx<=R;bx++)for(let bz=-R;bz<=R;bz++){
@@ -213,12 +244,12 @@ export function buildCity(scene, opts={}){
   group.add(poleM,headM,poolM);
 
   // ===== محلات في الدور الأرضي =====
-  const shopGeo=new THREE.PlaneGeometry(3.4,2.6);
+  const shopGeo=new THREE.PlaneGeometry(4.2,3.0);
   const shopMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.95,side:THREE.DoubleSide});
   const shopColors=[0xffcf9a,0xfff0c0,0xa8e8ff,0xffb0d0,0x9dffc0,0xffd166];
   const shopList=[];
   for(const b of buildings){
-    if(Math.random()>0.62) continue;
+    if(Math.random()>0.9) continue;
     const side=(Math.random()*4)|0;
     const off=0.16;
     const g=shopGeo.clone();
@@ -228,7 +259,7 @@ export function buildCity(scene, opts={}){
     else if(side===2){ x=b.x+rand(-b.w/2+2,b.w/2-2); z=b.z+b.d/2+off; ry=0; }
     else { x=b.x+rand(-b.w/2+2,b.w/2-2); z=b.z-b.d/2-off; ry=Math.PI; }
     g.rotateY(ry);
-    g.translate(x,1.45,z);
+    g.translate(x,1.7,z);
     const c=new THREE.Color(shopColors[(Math.random()*shopColors.length)|0]);
     const cnt=g.attributes.position.count; const arr=new Float32Array(cnt*3);
     for(let i=0;i<cnt;i++){arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b;}
@@ -258,10 +289,23 @@ export function buildCity(scene, opts={}){
     cars.setColorAt(i,c);
   }
   group.add(cars,cabs);
+  // هالات كشافات
+  const glowGeo=new THREE.PlaneGeometry(5.5,9); glowGeo.rotateX(-Math.PI/2);
+  const glowTex=(()=>{
+    const c2=document.createElement('canvas'); c2.width=c2.height=128;
+    const g2=c2.getContext('2d');
+    const rg2=g2.createRadialGradient(64,64,2,64,64,62);
+    rg2.addColorStop(0,'rgba(255,240,200,0.9)'); rg2.addColorStop(1,'rgba(255,220,150,0)');
+    g2.fillStyle=rg2; g2.fillRect(0,0,128,128);
+    const t2=new THREE.CanvasTexture(c2); t2.colorSpace=THREE.SRGBColorSpace; return t2;
+  })();
+  const glows=new THREE.InstancedMesh(glowGeo,
+    new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false}),NCARS);
+  group.add(glows);
 
   const pedGeo=new THREE.CapsuleGeometry(0.22,0.85,3,7);
   const NPED=PEDS?90:0;
-  const peds=new THREE.InstancedMesh(pedGeo,new THREE.MeshStandardMaterial({color:0x9a8f84,roughness:.9}),NPED);
+  const peds=new THREE.InstancedMesh(pedGeo,new THREE.MeshStandardMaterial({color:0xb3aa9e,roughness:.9}),NPED);
   const pedData=[];
   for(let i=0;i<NPED;i++){
     const bx=Math.floor(rand(-R,R+1)), bz=Math.floor(rand(-R,R+1));
@@ -358,8 +402,10 @@ export function buildCity(scene, opts={}){
       cars.setMatrixAt(i,dummy2.matrix);
       dummy2.position.y=1.42; dummy2.scale.set(1,1,0.9); dummy2.updateMatrix();
       cabs.setMatrixAt(i,dummy2.matrix);
+      dummy2.position.set(x+Math.sin(rot)*5.2,0.05,z+Math.cos(rot)*5.2);
+      dummy2.scale.set(1,1,1); dummy2.updateMatrix(); glows.setMatrixAt(i,dummy2.matrix);
     }
-    cars.instanceMatrix.needsUpdate=true; cabs.instanceMatrix.needsUpdate=true;
+    cars.instanceMatrix.needsUpdate=true; cabs.instanceMatrix.needsUpdate=true; glows.instanceMatrix.needsUpdate=true;
     // ناس
     for(let i=0;i<NPED&&PEDS;i++){
       const p=pedData[i];
