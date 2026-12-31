@@ -328,6 +328,13 @@ el('creditsClose').onclick=()=>el('credits').classList.add('hidden');
 el('resumeBtn').onclick=()=>togglePause();
 el('restartBtn').onclick=()=>location.reload();
 el('againBtn').onclick=()=>location.reload();
+el('freeRoamBtn').onclick=()=>{
+  el('ending').classList.add('hidden');
+  el('hud').classList.add('on');
+  running=true; paused=false;
+  if(story){ story.target=null; story.clearMarkers&&story.clearMarkers(); story.ui.objective.innerHTML='<b>تأرجح في القاهرة</b><br>الليل لسه طويل'; }
+  if(A&&A.radioBeep) A.radioBeep();
+};
 function togglePause(){
   paused=!paused;
   el('pause').classList.toggle('hidden',!paused);
