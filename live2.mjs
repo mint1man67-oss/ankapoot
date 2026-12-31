@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await b.newPage({viewport:{width:1000,height:640}});
+const logs=[]; page.on('pageerror',e=>logs.push(e.message.slice(0,120)));
+const r=await page.goto('https://mint1man67-oss.github.io/ankapoot/',{waitUntil:'load'});
+await page.waitForTimeout(5000);
+if(await page.isVisible('#playBtn')) await page.click('#playBtn');
+await page.waitForTimeout(1800);
+console.log(JSON.stringify({status:r.status(),logs:logs.slice(0,2),ready:await page.evaluate(()=>!!(window.__heroRef&&window.__heroRef.bones&&window.__heroRef.bones.Head)),fps:await page.evaluate(()=>document.getElementById('fps').textContent)}));
+await page.evaluate(()=>{window.__closeup={ang:3.14,dist:1.5,h:1.5,ly:1.35};});
+await page.waitForTimeout(450); await page.screenshot({path:'/tmp/lv-face.png'});
+await page.evaluate(()=>{window.__closeup={ang:2.2,dist:18,h:16,ly:0.5};});
+await page.waitForTimeout(500); await page.screenshot({path:'/tmp/lv-city.png'});
+await b.close();
