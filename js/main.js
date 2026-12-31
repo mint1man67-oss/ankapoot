@@ -368,6 +368,8 @@ function loop(){
       }
       if(hit<L-0.02){
         camera.position.copy(camEye).addScaledVector(camDir,hit);
+        // لو الكاميرا اتزنقت في حيطة، ارفعها شوية عشان تبان المدينة مش الطوب
+        if(hit<3.4) camera.position.y+=(3.4-hit)*0.55;
         camPos.copy(camera.position);
       }
     }
