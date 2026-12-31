@@ -201,7 +201,7 @@ function loop(){
     hero.update(dt,0,'idle');
   }
 
-  if(city) city.update(dt,t);
+  if(city) city.update(dt,t,player?player.pos:null);
   if(heroLight&&player){
     heroLight.position.copy(player.pos).add(new THREE.Vector3(0,3.0,0));
     heroFill.position.copy(player.pos).add(new THREE.Vector3(-Math.sin(player.heading)*4,3.4,-Math.cos(player.heading)*4));
@@ -230,8 +230,10 @@ function loop(){
     camera.position.z+=(Math.random()-0.5)*shake;
     shake=Math.max(0,shake-dt*2.6);
   }
-  const look=player?player.pos.clone().add(new THREE.Vector3(0,1.5,0)).addScaledVector(new THREE.Vector3(Math.sin(player.heading),0,Math.cos(player.heading)),3.5):new THREE.Vector3();
-  camera.lookAt(look);
+  if(!window.__closeup){
+    const look=player?player.pos.clone().add(new THREE.Vector3(0,1.5,0)).addScaledVector(new THREE.Vector3(Math.sin(player.heading),0,Math.cos(player.heading)),3.5):new THREE.Vector3();
+    camera.lookAt(look);
+  }
   const roll=-input.left*0.03+input.right*0.03;
   camera.rotateZ(roll);
   const targetFov=62+Math.min(23,spd*0.42);
