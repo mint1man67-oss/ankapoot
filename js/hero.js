@@ -40,13 +40,15 @@ export class Hero{
     this.fallback.position.y=0.95; this.group.add(this.fallback);
 
     const loader=new GLTFLoader();
-    loader.load('models/Xbot.glb',
-      (gltf)=>{ try{ this._setup(gltf); }catch(e){ console.warn('hero setup',e); } },
-      undefined,
-      (err)=>{ console.warn('hero load failed', err); });
+    const onOK=(gltf)=>{ try{ this._setup(gltf); }catch(e){ console.warn('hero setup',e); } };
+    loader.load('models/miles.glb', onOK, undefined, (err)=>{
+      console.warn('miles load failed, fallback to Xbot', err);
+      loader.load('models/Xbot.glb', onOK, undefined, (e2)=>console.warn('hero load failed', e2));
+    });
   }
 
   _setup(gltf){
+    if(gltf.animations && gltf.animations.some(c=>c.name==='hang_a')) return this._setupAnimated(gltf);
     const root=gltf.scene;
     const suit=new THREE.MeshStandardMaterial({map:suitTexture(),roughness:0.58,metalness:0.06,color:0xffffff});
     const navy=new THREE.MeshStandardMaterial({color:0x1b2447,roughness:0.62,metalness:0.05});
@@ -142,6 +144,84 @@ export class Hero{
     try{ this._addEmblem(); }catch(e){ window.__emblemErr=String(e); }
     this.ready=true;
     this._applyMode('idle',0,0,true);
+  }
+
+  // ===== مسار الموديل الجاهز (Miles: هيكل Mixamo + كليبات) =====
+  _setupAnimated(gltf){
+    const root=gltf.scene;
+    root.traverse(o=>{
+      if(!(o.isMesh||o.isSkinnedMesh)) return;
+      o.castShadow=false; o.receiveShadow=false; o.frustumCulled=false;
+      const mats=Array.isArray(o.material)?o.material:[o.material];
+      mats.forEach(m=>{ if(!m) return; if(m.map) m.map.colorSpace=THREE.SRGBColorSpace; m.roughness=Math.min(1,(m.roughness===undefined?0.7:m.roughness)); m.needsUpdate=true; });
+    });
+    root.updateMatrixWorld(true);
+    let box=new THREE.Box3().setFromObject(root);
+    let size=new THREE.Vector3(); box.getSize(size);
+    let h=size.y;
+    if(h<0.6){ // الموديل ممكن يجي بمقاس صغير
+      const hips=root.getObjectByName('mixamorigHips');
+      if(hips){ const wp=hips.getWorldPosition(new THREE.Vector3()); h=wp.y*1.0; }
+    }
+    const target=1.82;
+    const sc=(h>0.4&&h<6)?target/h:1;
+    root.scale.setScalar(sc);
+    root.updateMatrixWorld(true);
+    box=new THREE.Box3().setFromObject(root);
+    root.position.y-=box.min.y;
+    window.__heroSize=[size.x.toFixed(2),size.y.toFixed(2),size.z.toFixed(2),+sc.toFixed(3)];
+    this.model=root;
+    this.group.remove(this.fallback);
+    this.group.add(root);
+    this.mixer=new THREE.AnimationMixer(root);
+    this.actions={};
+    gltf.animations.forEach(cl=>{
+      const a=this.mixer.clipAction(cl);
+      a.setLoop(THREE.LoopRepeat,Infinity);
+      a.play(); a.setEffectiveWeight(0);
+      this.actions[cl.name]=a; this.actions[cl.name.toLowerCase()]=a;
+    });
+    this.bones={};
+    const wanted=['Hips','Spine','Spine1','Spine2','Neck','Head','RightArm','RightForeArm','RightHand',
+      'LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'];
+    root.traverse(o=>{
+      if(!o.isBone) return;
+      const nm=(o.name||'').replace(/[^A-Za-z]/g,'');
+      for(const w of wanted){ if(nm.endsWith(w)){ if(!this.bones[w]) this.bones[w]=o; } }
+    });
+    this.animMode=true;
+    this._curClip='idle';
+    if(this.actions.idle) this.actions.idle.setEffectiveWeight(1);
+    this.ready=true;
+  }
+
+  _clipFor(mode){
+    switch(mode){
+      case 'swing': return 'hang_a';
+      case 'air': return 'fall';
+      case 'land': return 'land_a';
+      case 'mantle': return 'getup';
+      case 'crawl': return 'crawl';
+      case 'run': return 'run';
+      default: return 'idle';
+    }
+  }
+
+  _animUpdate(dt, speed, mode){
+    if(!this.ready||!this.mixer) return;
+    const want=this._clipFor(mode);
+    const k=1-Math.exp(-12*dt);
+    for(const name in this.actions){
+      if(name!==name.toLowerCase()) continue; // مرة واحدة لكل كليب
+      const a=this.actions[name];
+      const tgt=(name===want)?1:0;
+      const w=a.getEffectiveWeight();
+      if(Math.abs(tgt-w)>0.001) a.setEffectiveWeight(w+(tgt-w)*k);
+    }
+    // سرعة الجري تتغير مع السرعة الفعلية
+    const run=this.actions.run;
+    if(run) run.timeScale=THREE.MathUtils.clamp(speed/9,0.7,1.9);
+    this.mixer.update(dt);
   }
 
   _addMask(){
@@ -305,6 +385,7 @@ export class Hero{
       this.fallback.position.y=0.95+Math.sin(this._t*2)*0.02;
       return;
     }
+    if(this.animMode){ this._animUpdate(dt, this.speedSmooth, mode); return; }
     this._applyMode(mode, dt, this.speedSmooth, false, extra);
     if(this.mixer) this.mixer.update(dt);
     // بعد الأنيميشن: ضع الإزاحات
