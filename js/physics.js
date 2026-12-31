@@ -121,8 +121,8 @@ export class Player{
       const radial=dir.dot(toA);
       const tang=dir.clone().addScaledVector(toA,-radial).normalize();
       const keep=Math.max(sp,24);
-      this.vel.copy(tang.multiplyScalar(Math.min(keep,46)));
-      this.vel.y+=3;
+      this.vel.copy(tang.multiplyScalar(Math.min(keep,42)));
+      this.vel.y=Math.max(this.vel.y,5.5);
     }
     if(this.events.onAttach) this.events.onAttach(bestP);
     return true;
@@ -133,7 +133,7 @@ export class Player{
     this.rope.active=false;
     // دفعة الإفلات: أعلى سرعة لو أفلتت و انت طالع
     const sp=this.vel.length();
-    if(this.vel.y>-3) this.vel.y+=Math.min(9,2.4+sp*0.12);
+    if(this.vel.y>-3) this.vel.y+=Math.min(7,1.8+sp*0.09);
     this.mode='air';
     if(this.events.onDetach) this.events.onDetach(sp);
   }
@@ -224,8 +224,8 @@ export class Player{
     this.cool=Math.max(0,this.cool-dt);
     if(input.space && this.mode!=='wall'){
       if(this.rope.active){
-        const slack=p.distanceTo(this.rope.anchor) < this.rope.len-0.8;
-        if(v.y>0.4 && slack && this.cool<=0){ this.detach(); this.cool=0.06; this.chain++; }
+        const past=p.y > this.rope.anchor.y-2.5;
+        if(v.y>-0.5 && past && this.cool<=0){ this.detach(); this.cool=0.05; this.chain++; }
       } else if(this.cool<=0){
         this.tryAttach();
         this.cool=0.06;
