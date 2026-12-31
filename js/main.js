@@ -1,0 +1,275 @@
+import * as THREE from './three.module.js';
+import {buildCity} from './city.js';
+import {Hero} from './hero.js';
+import {Player} from './physics.js';
+import {Story} from './story.js';
+import * as A from './audio.js';
+
+const canvas=document.getElementById('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:false,powerPreference:'high-performance',stencil:false});
+renderer.setPixelRatio(1);
+renderer.setSize(innerWidth,innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.35,1200);
+
+// ===== تحميل =====
+const el=id=>document.getElementById(id);
+const loadBar=el('barFill'), loadTxt=el('loadTxt');
+let city=null, hero=null, player=null, story=null;
+
+function boot(){
+  loadBar.style.width='18%'; loadTxt.textContent='بتبني الشوارع…';
+  setTimeout(()=>{
+    city=buildCity(scene,{radius:6});
+    loadBar.style.width='58%'; loadTxt.textContent='بتركّب المباني…';
+    setTimeout(()=>{
+      hero=new Hero(); scene.add(hero.group);
+      player=new Player(city);
+      const spawn=city.buildings.find(b=>b.h>26&&Math.abs(b.x)<70&&Math.abs(b.z)<70)||city.buildings[0];
+      player.reset(spawn.x,spawn.h+0.1,spawn.z);
+      story=new Story({scene,city,player,hero,audio:A,ui:{objective:el('objective'),sub:el('sub')}});
+      makeWebLine();
+      loadBar.style.width='100%'; loadTxt.textContent='جاهز';
+      setTimeout(()=>{ el('loading').classList.add('hidden'); el('menu').classList.remove('hidden'); },350);
+    },30);
+  },30);
+}
+
+// ===== خيط العنكبوت =====
+let webLine=null, webGeo=null;
+function makeWebLine(){
+  webGeo=new THREE.BufferGeometry();
+  const pts=new Float32Array(16*3);
+  webGeo.setAttribute('position',new THREE.BufferAttribute(pts,3));
+  const mat=new THREE.LineBasicMaterial({color:0xdff9f2,transparent:true,opacity:0.9});
+  webLine=new THREE.Line(webGeo,mat);
+  webLine.frustumCulled=false; webLine.visible=false;
+  scene.add(webLine);
+}
+const _hw=new THREE.Vector3();
+function updateWebLine(){
+  if(!player.rope.active){ webLine.visible=false; return; }
+  webLine.visible=true;
+  hero.handWorld(_hw);
+  const a=player.rope.anchor;
+  const pos=webGeo.attributes.position;
+  const N=16;
+  const mid=_hw.clone().add(a).multiplyScalar(0.5);
+  const dist=_hw.distanceTo(a);
+  mid.y-=Math.min(3.2,dist*0.06); // ترهّل الخيط
+  for(let i=0;i<N;i++){
+    const t=i/(N-1);
+    const x=(1-t)*(1-t)*_hw.x+2*(1-t)*t*mid.x+t*t*a.x;
+    const y=(1-t)*(1-t)*_hw.y+2*(1-t)*t*mid.y+t*t*a.y;
+    const z=(1-t)*(1-t)*_hw.z+2*(1-t)*t*mid.z+t*t*a.z;
+    pos.setXYZ(i,x,y,z);
+  }
+  pos.needsUpdate=true;
+  webGeo.computeBoundingSphere();
+}
+
+// ===== غبار و اهتزاز =====
+const DUST=140;
+const dustPos=new Float32Array(DUST*3), dustVel=new Float32Array(DUST*3), dustLife=new Float32Array(DUST);
+const dustGeo=new THREE.BufferGeometry();
+dustGeo.setAttribute('position',new THREE.BufferAttribute(dustPos,3));
+const dustMat=new THREE.PointsMaterial({color:0xb9a99a,size:0.42,transparent:true,opacity:0.55,depthWrite:false});
+const dust=new THREE.Points(dustGeo,dustMat); dust.frustumCulled=false; scene.add(dust);
+let dustHead=0;
+function spawnDust(x,y,z,n,power){
+  for(let i=0;i<n;i++){
+    const k=(dustHead++)%DUST;
+    dustPos[k*3]=x+(Math.random()-0.5)*1.6;
+    dustPos[k*3+1]=y+Math.random()*0.6;
+    dustPos[k*3+2]=z+(Math.random()-0.5)*1.6;
+    dustVel[k*3]=(Math.random()-0.5)*power;
+    dustVel[k*3+1]=Math.random()*power*0.7+1;
+    dustVel[k*3+2]=(Math.random()-0.5)*power;
+    dustLife[k]=0.9+Math.random()*0.5;
+  }
+}
+function updateDust(dt){
+  for(let i=0;i<DUST;i++){
+    if(dustLife[i]<=0) continue;
+    dustLife[i]-=dt;
+    dustVel[i*3+1]-=6*dt;
+    dustPos[i*3]+=dustVel[i*3]*dt;
+    dustPos[i*3+1]+=dustVel[i*3+1]*dt;
+    dustPos[i*3+2]+=dustVel[i*3+2]*dt;
+    if(dustLife[i]<=0) dustPos[i*3+1]=-999;
+  }
+  dustGeo.attributes.position.needsUpdate=true;
+}
+let shake=0;
+const flash=el('flash');
+function doFlash(a){ flash.style.transition='none'; flash.style.opacity=a; requestAnimationFrame(()=>{ flash.style.transition='opacity .5s'; flash.style.opacity=0; }); }
+
+// ===== تحكم =====
+const input={forward:false,back:false,left:false,right:false,space:false,dive:false};
+let running=false, paused=false, dead=false;
+addEventListener('keydown',e=>{
+  const k=e.code;
+  if(k==='KeyW'||k==='ArrowUp') input.forward=true;
+  if(k==='KeyS'||k==='ArrowDown') input.back=true;
+  if(k==='KeyA'||k==='ArrowLeft') input.left=true;
+  if(k==='KeyD'||k==='ArrowRight') input.right=true;
+  if(k==='ShiftLeft'||k==='ShiftRight') input.dive=true;
+  if(k==='Space'){ e.preventDefault(); if(!input.space) onWeb(); input.space=true; }
+  if(k==='Escape'&&running){ togglePause(); }
+});
+addEventListener('keyup',e=>{
+  const k=e.code;
+  if(k==='KeyW'||k==='ArrowUp') input.forward=false;
+  if(k==='KeyS'||k==='ArrowDown') input.back=false;
+  if(k==='KeyA'||k==='ArrowLeft') input.left=false;
+  if(k==='KeyD'||k==='ArrowRight') input.right=false;
+  if(k==='ShiftLeft'||k==='ShiftRight') input.dive=false;
+  if(k==='Space'){ input.space=false; if(player&&player.rope.active) player.detach(); }
+});
+addEventListener('mousedown',e=>{ if(e.button===0&&running) onWeb(); });
+addEventListener('mouseup',e=>{ if(e.button===0&&player&&player.rope.active) player.detach(); });
+addEventListener('contextmenu',e=>e.preventDefault());
+
+function onWeb(){
+  if(!player||!running) return;
+  if(player.rope.active){ player.detach(); return; }
+  if(player.mode==='ground' && !player.tryAttach()){ player.jump(); return; }
+  player.tryAttach();
+}
+
+// ===== حلقة اللعب =====
+const clock=new THREE.Clock();
+let fpsAcc=0, fpsN=0, fpsShown=0;
+const camPos=new THREE.Vector3(0,40,0);
+const tmpV=new THREE.Vector3();
+let landPose=0;
+
+function loop(){
+  requestAnimationFrame(loop);
+  const dt=Math.min(0.05,clock.getDelta());
+  const t=clock.elapsedTime;
+
+  if(running&&!paused){
+    player.update(dt,input);
+    story.update(dt);
+    hero.group.position.copy(player.pos);
+    hero.group.rotation.y=player.heading;
+    let mode='idle';
+    if(player.mode==='swing') mode='swing';
+    else if(player.mode==='wall') mode='crawl';
+    else if(player.mode==='air') mode='air';
+    else if(player.speed>1.6) mode='run';
+    if(landPose>0){ mode='land'; landPose-=dt; }
+    hero.update(dt,player.speed,mode);
+    updateWebLine();
+    A.setWind(player.vel.length(),player.pos.y);
+    updateHUD();
+  } else {
+    hero.update(dt,0,'idle');
+    if(city) city.update(dt*0.35,t);
+  }
+
+  if(city) city.update(dt,t);
+  updateDust(dt);
+
+  // كاميرا
+  const back=new THREE.Vector3(-Math.sin(player?player.heading:0),0,-Math.cos(player?player.heading:0));
+  const spd=player?player.vel.length():0;
+  const dist=6.0+Math.min(3.4,spd*0.075);
+  const height=2.3+Math.min(1.2,spd*0.012);
+  const goal=tmpV.copy(player?player.pos:new THREE.Vector3()).addScaledVector(back,dist).add(new THREE.Vector3(0,height,0));
+  const k=1-Math.exp(-(player&&player.mode==='swing'?7.5:9.5)*dt);
+  camPos.lerp(goal,k);
+  camera.position.copy(camPos);
+  if(shake>0){
+    camera.position.x+=(Math.random()-0.5)*shake;
+    camera.position.y+=(Math.random()-0.5)*shake;
+    camera.position.z+=(Math.random()-0.5)*shake;
+    shake=Math.max(0,shake-dt*2.6);
+  }
+  const look=player?player.pos.clone().add(new THREE.Vector3(0,1.5,0)).addScaledVector(new THREE.Vector3(Math.sin(player.heading),0,Math.cos(player.heading)),3.5):new THREE.Vector3();
+  camera.lookAt(look);
+  const roll=-input.left*0.03+input.right*0.03;
+  camera.rotateZ(roll);
+  const targetFov=62+Math.min(23,spd*0.42);
+  camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);
+  camera.updateProjectionMatrix();
+
+  renderer.render(scene,camera);
+
+  fpsAcc+=dt; fpsN++;
+  if(fpsAcc>0.5){ fpsShown=Math.round(fpsN/fpsAcc); fpsAcc=0; fpsN=0; el('fps').textContent=fpsShown+' FPS'; }
+}
+
+function updateHUD(){
+  el('speedVal').textContent=Math.round(player.vel.length()*3.6);
+  el('altVal').textContent=Math.round(player.pos.y);
+  const tg=story.target;
+  const arrow=el('arrow'), distEl=el('dist');
+  if(tg){
+    arrow.style.display='block'; distEl.style.display='block';
+    const dx=tg.x-player.pos.x, dz=tg.z-player.pos.z;
+    const ang=Math.atan2(dx,dz)-player.heading;
+    arrow.style.transform=`translate(-50%,-100%) rotate(${-ang*180/Math.PI}deg) translateY(-46px)`;
+    arrow.style.transformOrigin='50% 100%';
+    const d=Math.hypot(dx,dz, tg.y-player.pos.y);
+    distEl.textContent=Math.round(d)+' م';
+  } else { arrow.style.display='none'; distEl.style.display='none'; }
+}
+
+// أحداث اللاعب
+function wirePlayer(){
+  player.events.onLand=(impact,air)=>{
+    shake=Math.min(0.55,impact*0.02);
+    spawnDust(player.pos.x,player.pos.y,player.pos.z,26,Math.min(9,impact*0.5));
+    A.thud(Math.min(18,impact));
+    landPose=0.42;
+    if(impact>16) doFlash(0.18);
+  };
+  player.events.onAttach=()=>{ A.thwip(); setTimeout(()=>A.attachTick(),60); };
+  player.events.onDetach=(sp)=>{ A.releaseWhoosh(sp); };
+  player.events.onStep=()=>{ A.step('roof'); };
+  player.events.onWall=()=>{ A.attachTick(); };
+}
+
+// ===== واجهة =====
+el('playBtn').onclick=()=>{
+  A.initAudio(); A.initVoice();
+  el('menu').classList.add('hidden');
+  el('hud').classList.add('on');
+  running=true; paused=false;
+  wirePlayer();
+  story.start();
+  clock.getDelta();
+};
+el('ctrlBtn').onclick=()=>el('controls').classList.remove('hidden');
+el('ctrlClose').onclick=()=>el('controls').classList.add('hidden');
+el('creditsBtn').onclick=()=>el('credits').classList.remove('hidden');
+el('creditsClose').onclick=()=>el('credits').classList.add('hidden');
+el('resumeBtn').onclick=()=>togglePause();
+el('restartBtn').onclick=()=>location.reload();
+el('againBtn').onclick=()=>location.reload();
+function togglePause(){
+  paused=!paused;
+  el('pause').classList.toggle('hidden',!paused);
+  if(paused) A.stopSpeech();
+}
+export function finishGame(title,text){
+  running=false;
+  el('endTitle').textContent=title;
+  el('endText').innerHTML=text;
+  el('ending').classList.remove('hidden');
+  el('hud').classList.remove('on');
+}
+window.__finishGame=finishGame;
+window.__game={get player(){return player;},get story(){return story;},get city(){return city;}};
+
+addEventListener('resize',()=>{
+  camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth,innerHeight);
+});
+
+boot();
+loop();
