@@ -45,38 +45,39 @@ function makeCar(color=0x14161c){
 
 const LINES={
   intro:[
-    ['radio','الو… حد سامعني؟ … كويس. أنا مش هطوّل.'],
-    ['radio','فيه حاجة بتحصل الليلة في البلد دي، و انت الوحيد اللي فوق.'],
-    ['hero','مين معايا؟'],
-    ['radio','اسمي مش مهم. المهم إنك تسمع.'],
+    ['radio','r01','الو… حد سامعني؟ … كويس. أنا مش هطوّل.'],
+    ['radio','r02','فيه حاجة بتحصل الليلة في البلد دي، و انت الوحيد اللي فوق.'],
+    ['hero','r03','مين معايا؟'],
+    ['radio','r04','اسمي مش مهم. المهم إنك تسمع.'],
   ],
   m1:[
-    ['radio','فيه واحد خد شنطة ست عجوزة في شارع ٩ و جري.'],
-    ['radio','الحقه. متسيبوش يطلع من الشارع.'],
+    ['radio','r05','فيه واحد خد شنطة ست عجوزة في شارع ٩ و جري.'],
+    ['radio','r06','الحقه. متسيبوش يطلع من الشارع.'],
   ],
   m1done:[
-    ['hero','خدته.'],
-    ['radio','تمام… طالع فوق بقى. فيه حد واقف على سطح عمارة و مش قادر ينزل.'],
+    ['hero','r07','خدته.'],
+    ['radio','r08','تمام… طالع فوق بقى. فيه حد واقف على سطح عمارة و مش قادر ينزل.'],
   ],
   m2:[
-    ['radio','العمارة اللي على شمالك، اللي سطحها فيه نور. الراجل واقف على الحرف.'],
+    ['radio','r09','العمارة اللي على شمالك، اللي سطحها فيه نور. الراجل واقف على الحرف.'],
   ],
   m2done:[
-    ['radio','شكراً… بص، أنا عارف إنك مش فاهم حاجة.'],
-    ['radio','بس لسه فيه عربية سودا جاية من ناحية النيل. لو وقفتها هتفهم.'],
+    ['radio','r10','شكراً… بص، أنا عارف إنك مش فاهم حاجة.'],
+    ['radio','r11','بس لسه فيه عربية سودا جاية من ناحية النيل. لو وقفتها هتفهم.'],
   ],
   m3:[
-    ['radio','العربية بتهرب. لو سبقتها و نزلت قدامها، هتقف.'],
+    ['radio','r12','العربية بتهرب. لو سبقتها و نزلت قدامها، هتقف.'],
   ],
   m3done:[
-    ['hero','مين انت؟'],
-    ['radio','تعال. أنا فوق البرج اللي عليه النور الأخضر.'],
+    ['hero','r13','مين انت؟'],
+    ['radio','r14','تعال. أنا فوق البرج اللي عليه النور الأخضر.'],
   ],
   final:[
-    ['radio','قربت… خلاص. اقعد.'],
-    ['radio','الراديو اللي هناك… ده راديوي أنا. من سنين.'],
+    ['radio','r15','قربت… خلاص. اقعد.'],
+    ['radio','r16','الراديو اللي هناك… ده راديوي أنا. من سنين.'],
   ],
 };
+export const VOICE_FILES=['r01','r02','r03','r04','r05','r06','r07','r08','r09','r10','r11','r12','r13','r14','r15','r16','r17'];
 
 export class Story{
   constructor({scene,city,player,hero,audio,ui}){
@@ -88,11 +89,11 @@ export class Story{
     this._subT=0;
   }
 
-  say(who,text,dur){
-    this.queue.push({who,text,dur:dur||Math.max(2.6,text.length*0.075)});
+  say(who,file,text){
+    this.queue.push({who,file,text});
   }
   playQueue(prefix){
-    (LINES[prefix]||[]).forEach(([w,t])=>this.say(w,t));
+    (LINES[prefix]||[]).forEach(([w,f,t])=>this.say(w,f,t));
   }
 
   spawnMarker(pos,color){
@@ -180,13 +181,14 @@ export class Story{
     this.ui.objective.innerHTML='<b>مصدر الإرسال</b><br>روح للبرج';
     this.target=pos.clone();
     this.A.radioBeep();
-    this.say('radio','تعال. أنا مستنيك.');
+    this.say('radio','r14','تعال. أنا مستنيك.');
   }
 
   finish(){
     if(this.done) return; this.done=true;
     this.target=null;
     this.A.stopSpeech();
+    this.A.playVoice('r17',false,1.0);
     const text='الراديو اللي على السطح مش بيبث. شغال على بطارية، و جواه شريط واحد بس — صوت اللي كان فوق قبلك، مسجّل قبل ما ينزل و ميرجعش.<br><br>'+
       '«لو سمعتني… أنا كنت زيك.»<br><br>'+
       '<span style="color:#5cf2c0">خلصت الليلة. القاهرة لسه تحت.</span>';
@@ -202,11 +204,12 @@ export class Story{
       if(this.speakT<=0){ this.speaking=null; this.ui.sub.innerHTML=''; }
     } else if(this.queue.length){
       const line=this.queue.shift();
-      this.speaking=line; this.speakT=line.dur;
       const who=line.who==='radio'?'الراديو':'انت';
       this.ui.sub.innerHTML=`<span class="who">${who}</span>${line.text}`;
-      if(line.who==='radio'){ this.A.radioBeep(); setTimeout(()=>this.A.speak(line.text,0.95,0.98),260); }
-      else setTimeout(()=>this.A.speak(line.text,1.15,1.02),180);
+      if(line.who==='radio') this.A.radioBeep();
+      const dur=this.A.playVoice(line.file, line.who==='radio', line.who==='radio'?0.92:1.0);
+      this.speaking=line;
+      this.speakT=(dur||Math.max(2.8,line.text.length*0.085))+0.55;
     }
 
     // الماركرات
