@@ -1,0 +1,14 @@
+import { chromium } from 'playwright';
+const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await b.newPage({viewport:{width:1000,height:640}});
+await page.goto('https://mint1man67-oss.github.io/ankapoot/',{waitUntil:'load'});
+await page.waitForTimeout(5000);
+if(await page.isVisible('#playBtn')) await page.click('#playBtn');
+await page.waitForTimeout(1500);
+await page.evaluate(()=>{const g=window.__game;const bs=g.city.buildings.filter(x=>x.h>28&&x.w>16);const b=bs[Math.floor(bs.length/2)];g.player.pos.set(b.x+2,b.h+0.3,b.z+2);g.player.vel.set(0,0,0);});
+await page.waitForTimeout(1500);
+await page.evaluate(()=>{window.__closeup={ang:0.9,dist:9,h:11,ly:0.2};});
+await page.waitForTimeout(500); await page.screenshot({path:'/tmp/rg1.png'});
+await page.evaluate(()=>{window.__closeup={ang:4.0,dist:9,h:11,ly:0.2};});
+await page.waitForTimeout(450); await page.screenshot({path:'/tmp/rg2.png'});
+await b.close();
