@@ -250,6 +250,7 @@ function onWeb(){
 const clock=new THREE.Clock();
 let fpsAcc=0, fpsN=0, fpsShown=0, lowFpsCount=0;
 const camPos=new THREE.Vector3(0,40,0);
+const camEye=new THREE.Vector3(), camDir=new THREE.Vector3();
 const tmpV=new THREE.Vector3();
 let live=null;
 let landPose=0;
@@ -344,6 +345,33 @@ function loop(){
   const k=1-Math.exp(-(player&&player.mode==='swing'?7.5:9.5)*dt);
   camPos.lerp(goal,k);
   camera.position.copy(camPos);
+  // منع الكاميرا تدخل جوّه المباني (كانت بتخرم الحيطة و الشاشة تبقى حيطة)
+  if(city&&player&&!window.__cam&&!window.__closeup){
+    camEye.set(player.pos.x,player.pos.y+height*0.75,player.pos.z);
+    camDir.copy(camera.position).sub(camEye);
+    const L=camDir.length();
+    if(L>0.05){
+      camDir.multiplyScalar(1/L);
+      let hit=L;
+      const STEPS=7;
+      for(let i=1;i<=STEPS;i++){
+        const t=L*i/STEPS;
+        const px=camEye.x+camDir.x*t, py=camEye.y+camDir.y*t, pz=camEye.z+camDir.z*t;
+        if(py<0.45){ hit=Math.max(1.4,t-0.5); break; }
+        let inside=false;
+        const nearB=city.near(px,pz);
+        for(let j=0;j<nearB.length;j++){
+          const b=nearB[j];
+          if(py<b.h+0.8&&Math.abs(px-b.x)<b.w*0.5+0.6&&Math.abs(pz-b.z)<b.d*0.5+0.6){ inside=true; break; }
+        }
+        if(inside){ hit=Math.max(1.4,t-0.7); break; }
+      }
+      if(hit<L-0.02){
+        camera.position.copy(camEye).addScaledVector(camDir,hit);
+        camPos.copy(camera.position);
+      }
+    }
+  }
   if(window.__closeup&&player){
     const a=window.__closeup.ang||0, d=window.__closeup.dist||2.6;
     const hx=player.pos.x+Math.sin(player.heading+Math.PI+a)*d;
@@ -484,7 +512,7 @@ export function finishGame(title,text){
 window.__finishGame=finishGame;
 window.__audio=A;
 window.__renderer=renderer;
-window.__game={get player(){return player;},get story(){return story;},get city(){return city;},get hero(){return hero;},get live(){return live;}};
+window.__game={get player(){return player;},get story(){return story;},get city(){return city;},get hero(){return hero;},get live(){return live;},get camera(){return camera;}};
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
