@@ -48,7 +48,7 @@ function part(geo, material, parent, x=0,y=0,z=0){
 export class Hero{
   constructor(){
     this.group=new THREE.Group();
-    this.root=new THREE.Group(); this.group.add(this.root);
+    this.root=new THREE.Group(); this.root.rotation.y=Math.PI; this.group.add(this.root);
     const suitMap=webTexture(RED,'rgba(10,14,32,.75)');
     const suitMat=mat(suitMap,0.5,0.05);
     const navyMat=mat(plainTexture(NAVY),0.62,0.04);
@@ -65,12 +65,12 @@ export class Hero{
 
     // الجسم: صدر رفيع لفوق، وسط أرفع
     const torso=new THREE.Mesh(new THREE.CapsuleGeometry(0.135,0.24,6,12), suitMat);
-    torso.scale.set(1.28,1,0.72); torso.position.y=0.14; this.chest.add(torso);
+    torso.scale.set(1.10,1,0.66); torso.position.y=0.14; this.chest.add(torso);
     const waist=new THREE.Mesh(new THREE.CapsuleGeometry(0.115,0.10,6,10), suitMat);
-    waist.scale.set(1.18,1,0.78); waist.position.y=0.02; this.spine.add(waist);
+    waist.scale.set(1.06,1,0.72); waist.position.y=0.02; this.spine.add(waist);
     // حزام
     const belt=new THREE.Mesh(new THREE.CylinderGeometry(0.148,0.148,0.05,14), darkMat);
-    belt.scale.set(1.2,1,0.8); belt.position.y=-0.02; this.spine.add(belt);
+    belt.scale.set(1.1,1,0.74); belt.position.y=-0.02; this.spine.add(belt);
 
     // شعار على الصدر
     const emb=new THREE.Mesh(new THREE.CircleGeometry(0.055,16), new THREE.MeshStandardMaterial({color:MINT,emissive:0x2fbf96,emissiveIntensity:.7,roughness:.4}));
@@ -98,9 +98,9 @@ export class Hero{
     this.arms={};
     [-1,1].forEach(s=>{
       const key=s<0?'L':'R';
-      const sh=B('shoulder'+key,this.chest,s*0.175,0.155,0);
+      const sh=B('shoulder'+key,this.chest,s*0.225,0.150,0);
       const up=new THREE.Mesh(armGeoL, navyMat); up.position.y=-0.12; sh.add(up);
-      const cap=new THREE.Mesh(new THREE.SphereGeometry(0.062,12,10), suitMat); cap.position.y=0.01; sh.add(cap);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(0.068,12,10), suitMat); cap.position.y=0.005; sh.add(cap);
       const el=B('elbow'+key,sh,0,-0.24,0);
       const fore=new THREE.Mesh(foreGeoL, suitMat); fore.position.y=-0.11; el.add(fore);
       const hand=B('hand'+key,el,0,-0.235,0);
@@ -113,7 +113,7 @@ export class Hero{
     this.legs={};
     [-1,1].forEach(s=>{
       const key=s<0?'L':'R';
-      const hip=B('hip'+key,this.hips,s*0.088,-0.03,0);
+      const hip=B('hip'+key,this.hips,s*0.082,-0.03,0);
       const th=new THREE.Mesh(thighGeo, navyMat); th.position.y=-0.15; hip.add(th);
       const kn=B('knee'+key,hip,0,-0.30,0);
       const sh2=new THREE.Mesh(shinGeo, suitMat); sh2.position.y=-0.14; kn.add(sh2);
