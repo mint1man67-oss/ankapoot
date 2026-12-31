@@ -238,13 +238,13 @@ export function buildCity(scene, opts={}){
   // ===== الأسطح: خزانات, تكييفات, أطباق دش, حواجز =====
   // خزان مياه: أسطوانة بأضلاع + غطا، قاعدة على السطح (مش طاير)
   const tankGeo=mergeGeometries([
-    new THREE.CylinderGeometry(0.5,0.5,0.92,12).translate(0,0.46,0),
+    new THREE.CylinderGeometry(0.5,0.5,0.92,10).translate(0,0.46,0),
     // أضلاع الخزان (٣ حلقات بارزة) — عشان يبان خزان مش أسطوانة سادة
-    new THREE.CylinderGeometry(0.545,0.545,0.055,12).translate(0,0.18,0),
-    new THREE.CylinderGeometry(0.55,0.55,0.055,12).translate(0,0.46,0),
-    new THREE.CylinderGeometry(0.545,0.545,0.055,12).translate(0,0.74,0),
-    new THREE.CylinderGeometry(0.56,0.56,0.07,12).translate(0,0.94,0),
-    new THREE.CylinderGeometry(0.2,0.2,0.11,8).translate(0,1.02,0)
+    new THREE.CylinderGeometry(0.545,0.545,0.055,10,1,true).translate(0,0.18,0),
+    new THREE.CylinderGeometry(0.55,0.55,0.055,10,1,true).translate(0,0.46,0),
+    new THREE.CylinderGeometry(0.545,0.545,0.055,10,1,true).translate(0,0.74,0),
+    new THREE.CylinderGeometry(0.56,0.56,0.07,10).translate(0,0.94,0),
+    new THREE.CylinderGeometry(0.2,0.2,0.11,6).translate(0,1.02,0)
   ],false);
   // وحدة تكييف على قاعدة
   const acGeo=mergeGeometries([
@@ -253,12 +253,11 @@ export function buildCity(scene, opts={}){
   ],false);
   // طبق دش على عمود
   const dishGeo=mergeGeometries([
-    new THREE.CylinderGeometry(0.07,0.1,0.42,8).translate(0,0.21,0),
+    new THREE.CylinderGeometry(0.07,0.1,0.42,6).translate(0,0.21,0),
     // الطبق نفسه: مايل ٤٥ درجة لفوق
-    new THREE.ConeGeometry(0.55,0.16,16,1,true).rotateX(Math.PI/4).translate(0,0.58,0),
+    new THREE.ConeGeometry(0.55,0.16,10,1,true).rotateX(Math.PI/4).translate(0,0.58,0),
     // زراع الـ LNB قدام الطبق
-    new THREE.CylinderGeometry(0.018,0.018,0.5,5).rotateX(Math.PI/4).translate(0,0.72,0.16),
-    new THREE.BoxGeometry(0.09,0.07,0.09).translate(0,0.84,0.3)
+    new THREE.CylinderGeometry(0.018,0.018,0.5,4).rotateX(Math.PI/4).translate(0,0.72,0.16)
   ],false);
   const parGeo=new THREE.BoxGeometry(1,0.7,0.25);
   const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0x8d979e,roughness:.34,metalness:.55,emissive:0x2e363d,emissiveIntensity:0.5}),buildings.length*2);
