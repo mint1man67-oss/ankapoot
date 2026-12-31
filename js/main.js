@@ -297,6 +297,9 @@ function loop(){
       pitch=clampN(hspd*0.012,0,0.20);
       roll=clampN(-turnRate*0.18,-0.28,0.28);
     }
+    // الموديل الجاهز عنده كليبات فيها الميل بنفسها، فنخفف ميل الجسم
+    const pScale=hero.animMode?0.45:1;
+    pitch*=pScale; roll*=pScale;
     const ks=1-Math.exp(-9*dt);
     pitchSmooth+=(pitch-pitchSmooth)*ks;
     rollSmooth+=(roll-rollSmooth)*ks;
