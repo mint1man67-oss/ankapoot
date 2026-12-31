@@ -175,7 +175,7 @@ function loop(){
   // كاميرا
   const back=new THREE.Vector3(-Math.sin(player?player.heading:0),0,-Math.cos(player?player.heading:0));
   const spd=player?player.vel.length():0;
-  const dist=5.2+Math.min(3.2,spd*0.07);
+  const dist=4.7+Math.min(3.0,spd*0.065);
   const height=2.0+Math.min(1.1,spd*0.012);
   const goal=tmpV.copy(player?player.pos:new THREE.Vector3()).addScaledVector(back,dist).add(new THREE.Vector3(0,height,0));
   const k=1-Math.exp(-(player&&player.mode==='swing'?7.5:9.5)*dt);
