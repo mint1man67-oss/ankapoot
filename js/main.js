@@ -65,7 +65,7 @@ function boot(){
       const spawn=cands.sort((a,b)=>taller(b)-taller(a))[0]||city.buildings[0];
       player.reset(spawn.x,spawn.h+0.1,spawn.z);
       story=new Story({scene,city,player,hero,audio:A,ui:{objective:el('objective'),sub:el('sub')}});
-      live=new LiveCity({scene,city,player,hero,audio:A,ui:{crimeVal:el('crimeVal'),tokenVal:el('tokenVal'),tokenMax:el('tokenMax'),live:el('live'),liveDist:el('liveDist'),toast:el('toast')}});
+      live=new LiveCity({scene,city,player,hero,audio:A,story:story,ui:{crimeVal:el('crimeVal'),tokenVal:el('tokenVal'),tokenMax:el('tokenMax'),live:el('live'),liveDist:el('liveDist'),toast:el('toast')}});
       makeWebLine(); makeSpark();
       loadBar.style.width='100%'; loadTxt.textContent='جاهز';
       setTimeout(()=>{ el('loading').classList.add('hidden'); el('menu').classList.remove('hidden'); },350);
