@@ -182,7 +182,7 @@ export class Player{
       if(this.wallTop){
         if(p.y>=this.wallTop-0.3){
           p.y=this.wallTop+0.05;
-          p.x-=n.x*0.85; p.z-=n.z*0.85;
+          p.x-=n.x*1.9; p.z-=n.z*1.9;   // ادخل جوه السطح كفاية عشان يقف ثابت مش على الحرف
           this.mode='ground'; this.onGround=true; this.vel.set(0,0,0);
           this.wallTop=0;
           if(this.events.onStep) this.events.onStep('roof');
