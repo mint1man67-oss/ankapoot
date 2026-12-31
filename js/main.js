@@ -17,7 +17,7 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.35,1200);
 // ===== تحميل =====
 const el=id=>document.getElementById(id);
 const loadBar=el('barFill'), loadTxt=el('loadTxt');
-let city=null, hero=null, player=null, story=null;
+let city=null, hero=null, player=null, story=null, heroLight=null, heroFill=null;
 
 function boot(){
   loadBar.style.width='18%'; loadTxt.textContent='بتبني الشوارع…';
@@ -26,6 +26,8 @@ function boot(){
     loadBar.style.width='58%'; loadTxt.textContent='بتركّب المباني…';
     setTimeout(()=>{
       hero=new Hero(); scene.add(hero.group);
+      heroLight=new THREE.PointLight(0xfff0dd,7,16,2); scene.add(heroLight);
+      heroFill=new THREE.PointLight(0x9fd0ff,3.2,22,2); scene.add(heroFill);
       player=new Player(city);
       const spawn=city.buildings.find(b=>b.h>26&&Math.abs(b.x)<70&&Math.abs(b.z)<70)||city.buildings[0];
       player.reset(spawn.x,spawn.h+0.1,spawn.z);
@@ -151,7 +153,7 @@ function loop(){
   const dt=Math.min(0.05,clock.getDelta());
   const t=clock.elapsedTime;
 
-  if(running&&!paused){
+  if(running&&!paused&&player&&hero&&story){
     player.update(dt,input);
     story.update(dt);
     hero.group.position.copy(player.pos);
@@ -166,19 +168,22 @@ function loop(){
     updateWebLine();
     A.setWind(player.vel.length(),player.pos.y);
     updateHUD();
-  } else {
+  } else if(hero){
     hero.update(dt,0,'idle');
-    if(city) city.update(dt*0.35,t);
   }
 
   if(city) city.update(dt,t);
+  if(heroLight&&player){
+    heroLight.position.copy(player.pos).add(new THREE.Vector3(0,3.0,0));
+    heroFill.position.copy(player.pos).add(new THREE.Vector3(-Math.sin(player.heading)*4,3.4,-Math.cos(player.heading)*4));
+  }
   updateDust(dt);
 
   // كاميرا
   const back=new THREE.Vector3(-Math.sin(player?player.heading:0),0,-Math.cos(player?player.heading:0));
   const spd=player?player.vel.length():0;
-  const dist=6.0+Math.min(3.4,spd*0.075);
-  const height=2.3+Math.min(1.2,spd*0.012);
+  const dist=5.2+Math.min(3.2,spd*0.07);
+  const height=2.0+Math.min(1.1,spd*0.012);
   const goal=tmpV.copy(player?player.pos:new THREE.Vector3()).addScaledVector(back,dist).add(new THREE.Vector3(0,height,0));
   const k=1-Math.exp(-(player&&player.mode==='swing'?7.5:9.5)*dt);
   camPos.lerp(goal,k);
