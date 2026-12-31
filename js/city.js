@@ -247,9 +247,9 @@ export function buildCity(scene, opts={}){
     new THREE.BoxGeometry(0.09,0.07,0.09).translate(0,0.84,0.3)
   ],false);
   const parGeo=new THREE.BoxGeometry(1,0.7,0.25);
-  const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0x8d979e,roughness:.34,metalness:.55,emissive:0x2e363d,emissiveIntensity:0.5}),buildings.length);
-  const acs=new THREE.InstancedMesh(acGeo,new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:.55,metalness:.15,emissive:0x262d33,emissiveIntensity:0.6}),buildings.length*2);
-  const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:.55,metalness:.25,side:THREE.DoubleSide,emissive:0x3d464e,emissiveIntensity:0.55}),buildings.length);
+  const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0x8d979e,roughness:.34,metalness:.55,emissive:0x2e363d,emissiveIntensity:0.5}),buildings.length*2);
+  const acs=new THREE.InstancedMesh(acGeo,new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:.55,metalness:.15,emissive:0x262d33,emissiveIntensity:0.6}),buildings.length*3);
+  const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:.55,metalness:.25,side:THREE.DoubleSide,emissive:0x3d464e,emissiveIntensity:0.55}),buildings.length*2);
   // فتحة سلم + ماسورة + حبل غسيل
   const pd=new THREE.Object3D();
   const hatchGeo=new THREE.BoxGeometry(1.3,0.55,1.3);
@@ -318,12 +318,20 @@ export function buildCity(scene, opts={}){
     dummy.position.set(tx,top+0.02,tz);
     dummy.rotation.set(0,rand(0,3),0); dummy.scale.setScalar(1); dummy.updateMatrix();
     tanks.setMatrixAt(ti++,dummy.matrix);
-    const nAc=Math.random()<0.55?2:1;
+    // خزان تاني للمباني العالية (سطوح مليانة)
+    if(b.h>8){
+      const t2x=b.x+rand(-b.w/3,b.w/3), t2z=b.z+rand(-b.d/3,b.d/3);
+      if(Math.hypot(t2x-tx,t2z-tz)>1.8){
+        dummy.position.set(t2x,top+0.02,t2z); dummy.rotation.set(0,rand(0,3),0); dummy.scale.setScalar(rand(0.8,1.05)); dummy.updateMatrix();
+        tanks.setMatrixAt(ti++,dummy.matrix); dummy.scale.setScalar(1);
+      }
+    }
+    const nAc=Math.random()<0.55?3:2;
     for(let k=0;k<nAc;k++){
       dummy.position.set(b.x+rand(-b.w/2+0.9,b.w/2-0.9),top+0.02,b.z+rand(-b.d/2+0.9,b.d/2-0.9));
       dummy.rotation.set(0,rand(0,3),0); dummy.updateMatrix(); acs.setMatrixAt(ai++,dummy.matrix);
     }
-    if(Math.random()<0.78){
+    if(Math.random()<0.92){
       // الدش بعيد عن الخزان عشان ميتداخلوش
       let dx2=0,dz2=0,tries=0;
       const mx=Math.max(1.2,b.w/3-0.7), mz=Math.max(1.2,b.d/3-0.7);
@@ -331,6 +339,12 @@ export function buildCity(scene, opts={}){
       while(Math.hypot(dx2-tx,dz2-tz)<1.7 && tries<8);
       dummy.position.set(dx2,top+0.02,dz2);
       dummy.rotation.set(0,rand(0,3),0); dummy.updateMatrix(); dishes.setMatrixAt(di++,dummy.matrix);
+      if(b.h>12 && Math.random()<0.5){
+        let ex=0,ez=0,tr2=0;
+        do{ ex=b.x+rand(-mx,mx); ez=b.z+rand(-mz,mz); tr2++; } while((Math.hypot(ex-tx,ez-tz)<1.7||Math.hypot(ex-dx2,ez-dz2)<1.4) && tr2<8);
+        dummy.position.set(ex,top+0.02,ez); dummy.rotation.set(0,rand(0,3),0); dummy.updateMatrix();
+        dishes.setMatrixAt(di++,dummy.matrix);
+      }
     }
     // حواجز السطح
     for(const s of [[0,-1],[0,1],[-1,0],[1,0]]){
@@ -338,11 +352,40 @@ export function buildCity(scene, opts={}){
       g.translate(b.x+s[0]*(b.w/2-0.1), top+0.38, b.z+s[1]*(b.d/2-0.1));
       pars.push(g);
     }
+    // حجرة السلم + أوضة صغيرة على السطح (طابع القاهرة)
+    {
+      const rw=rand(2.2,3.2), rd=rand(2.2,3.0), rh=rand(2.2,2.8);
+      const rx=b.x+rand(-b.w/2+rw/2+0.6,b.w/2-rw/2-0.6), rz=b.z+rand(-b.d/2+rd/2+0.6,b.d/2-rd/2-0.6);
+      if(Math.hypot(rx-tx,rz-tz)>2.0){
+        const room=new THREE.BoxGeometry(rw,rh,rd);
+        room.translate(rx,top+rh/2,rz); pars.push(room);
+        const cap=new THREE.BoxGeometry(rw+0.5,0.18,rd+0.5);
+        cap.translate(rx,top+rh+0.06,rz); pars.push(cap);
+      }
+      if(b.h>12 && Math.random()<0.6){
+        const sw=rand(1.6,2.4), sd=rand(1.6,2.4), sh=rand(1.8,2.4);
+        const sx=b.x+rand(-b.w/2+sw/2+0.6,b.w/2-sw/2-0.6), sz=b.z+rand(-b.d/2+sd/2+0.6,b.d/2-sd/2-0.6);
+        const small=new THREE.BoxGeometry(sw,sh,sd); small.translate(sx,top+sh/2,sz); pars.push(small);
+      }
+    }
   }
   tanks.count=ti; acs.count=ai; dishes.count=di;
   group.add(tanks,acs,dishes);
+  // بلاط السطح — بيخلي السطوح تبان أسمنت فاتح بدل ما كانت سودة
+  {
+    const slabs=[];
+    for(const b of buildings){
+      const g=new THREE.PlaneGeometry(Math.max(1,b.w-0.5),Math.max(1,b.d-0.5));
+      g.rotateX(-Math.PI/2); g.translate(b.x,b.h+0.04,b.z); slabs.push(g);
+    }
+    if(slabs.length){
+      const sm=new THREE.Mesh(mergeGeometries(slabs,false),
+        new THREE.MeshStandardMaterial({color:0xc9c3b4,roughness:1,metalness:0,emissive:0x241f18,emissiveIntensity:1}));
+      sm.frustumCulled=true; group.add(sm);
+    }
+  }
   if(pars.length){
-    const pm=new THREE.Mesh(mergeGeometries(pars,false), new THREE.MeshStandardMaterial({color:0x6d6f74,roughness:.9}));
+    const pm=new THREE.Mesh(mergeGeometries(pars,false), new THREE.MeshStandardMaterial({color:0x9c9a94,roughness:.9,emissive:0x1a1815,emissiveIntensity:1}));
     group.add(pm);
   }
 
