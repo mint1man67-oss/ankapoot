@@ -1,0 +1,18 @@
+import { chromium } from 'playwright';
+const url=process.argv[2]||'http://localhost:8141/';
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage({viewport:{width:1280,height:720}});
+const logs=[]; page.on('pageerror',e=>logs.push('[err] '+e.message));
+page.on('console',m=>{if(m.type()==='error')logs.push('[c] '+m.text());});
+await page.goto(url,{waitUntil:'load'});
+await page.waitForTimeout(4000);
+if(await page.isVisible('#playBtn')) await page.click('#playBtn');
+await page.waitForTimeout(3000);
+const med=await page.evaluate(()=>({calls:window.__renderer.info.render.calls,tris:window.__renderer.info.render.triangles,fps:document.getElementById('fps').textContent}));
+await page.screenshot({path:'/tmp/q-med.png'});
+await page.evaluate(()=>window.__setQuality('low'));
+await page.waitForTimeout(2500);
+const low=await page.evaluate(()=>({calls:window.__renderer.info.render.calls,tris:window.__renderer.info.render.triangles,fps:document.getElementById('fps').textContent}));
+await page.screenshot({path:'/tmp/q-low.png'});
+console.log(JSON.stringify({med,low,logs:logs.slice(0,6)}));
+await browser.close();
