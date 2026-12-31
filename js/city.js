@@ -193,9 +193,13 @@ export function buildCity(scene, opts={}){
   // ===== الأسطح: خزانات, تكييفات, أطباق دش, حواجز =====
   // خزان مياه: أسطوانة بأضلاع + غطا، قاعدة على السطح (مش طاير)
   const tankGeo=mergeGeometries([
-    new THREE.CylinderGeometry(0.52,0.52,0.95,12).translate(0,0.475,0),
-    new THREE.CylinderGeometry(0.56,0.56,0.08,12).translate(0,0.99,0),
-    new THREE.CylinderGeometry(0.2,0.2,0.12,8).translate(0,1.06,0)
+    new THREE.CylinderGeometry(0.5,0.5,0.92,12).translate(0,0.46,0),
+    // أضلاع الخزان (٣ حلقات بارزة) — عشان يبان خزان مش أسطوانة سادة
+    new THREE.CylinderGeometry(0.545,0.545,0.055,12).translate(0,0.18,0),
+    new THREE.CylinderGeometry(0.55,0.55,0.055,12).translate(0,0.46,0),
+    new THREE.CylinderGeometry(0.545,0.545,0.055,12).translate(0,0.74,0),
+    new THREE.CylinderGeometry(0.56,0.56,0.07,12).translate(0,0.94,0),
+    new THREE.CylinderGeometry(0.2,0.2,0.11,8).translate(0,1.02,0)
   ],false);
   // وحدة تكييف على قاعدة
   const acGeo=mergeGeometries([
@@ -204,11 +208,11 @@ export function buildCity(scene, opts={}){
   ],false);
   // طبق دش على عمود
   const dishGeo=mergeGeometries([
-    new THREE.CylinderGeometry(0.045,0.045,0.85,6).translate(0,0.425,0),
-    new THREE.ConeGeometry(0.38,0.14,12,1,true).translate(0,0.92,0)
+    new THREE.CylinderGeometry(0.05,0.05,0.88,6).translate(0,0.44,0),
+    new THREE.ConeGeometry(0.46,0.16,14,1,true).translate(0,0.93,0)
   ],false);
   const parGeo=new THREE.BoxGeometry(1,0.7,0.25);
-  const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0xcdd4da,roughness:.5,metalness:.2,emissive:0x39424a,emissiveIntensity:0.75}),buildings.length);
+  const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0x8d979e,roughness:.34,metalness:.55,emissive:0x252c32,emissiveIntensity:0.35}),buildings.length);
   const acs=new THREE.InstancedMesh(acGeo,new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:.55,metalness:.15,emissive:0x262d33,emissiveIntensity:0.6}),buildings.length*2);
   const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0xdfe4e8,roughness:.45,metalness:.15,side:THREE.DoubleSide,emissive:0x2e363c,emissiveIntensity:0.7}),buildings.length);
   // فتحة سلم + ماسورة + حبل غسيل
