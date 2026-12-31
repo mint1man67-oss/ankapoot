@@ -218,27 +218,44 @@ export class Hero{
   }
 
   // الأوضاع اليدوية (فوق أنيميشن الموديل)
-  _poseFor(mode){
+  _poseFor(mode, ex){
+    const C=(x,a,b)=>Math.max(a,Math.min(b,x));
+    const vy=(ex&&ex.vy)||0;
+    const trail=C(vy/16,-1,1); // طالع = رجلين لورا، نازل = لقدام
     switch(mode){
       case 'swing': return {
-        RightArm:[-2.45,0.15,-0.30], RightForeArm:[-0.30,0,0],
-        LeftArm:[0.35,0,0.75], LeftForeArm:[-0.55,0,0],
-        Spine:[0.10,0,0], Spine1:[0.08,0,0], Head:[-0.12,0,0],
-        LeftUpLeg:[-0.55,0,0.34], LeftLeg:[0.95,0,0],
-        RightUpLeg:[-0.15,0,-0.34], RightLeg:[0.45,0,0]
+        RightArm:[-2.55,0.12,-0.18], RightForeArm:[-0.22,0,0],
+        LeftArm:[0.30,0,0.95], LeftForeArm:[-0.50,0,0],
+        Spine:[0.12,0,0], Spine1:[0.06,0,0], Head:[-0.18,0,0],
+        LeftUpLeg:[-0.30-0.35*trail,0,0.42], LeftLeg:[0.85+0.25*trail,0,0],
+        RightUpLeg:[0.20+0.55*trail,0,-0.40], RightLeg:[0.70,0,0]
       };
-      case 'air': return {
-        RightArm:[-1.30,0,0.95], RightForeArm:[-0.65,0,0],
-        LeftArm:[-1.30,0,-0.95], LeftForeArm:[-0.65,0,0],
-        Spine:[-0.12,0,0], Head:[-0.05,0,0],
-        LeftUpLeg:[-0.60,0,0.28], LeftLeg:[1.0,0,0],
-        RightUpLeg:[-0.20,0,-0.28], RightLeg:[0.55,0,0]
-      };
+      case 'air': {
+        // غطسة: الجسم أفقي، الدراعين مفتوحين/ورا، الرجلين مفرودة ورا
+        const d=(ex&&ex.dive)||0;
+        return {
+          RightArm:[-0.45-0.30*d,0,1.20], RightForeArm:[-0.45,0,0],
+          LeftArm:[-0.45-0.30*d,0,-1.20], LeftForeArm:[-0.45,0,0],
+          Spine:[-0.10,0,0], Head:[-0.40,0,0],
+          LeftUpLeg:[-0.18,0,0.16], LeftLeg:[0.22,0,0],
+          RightUpLeg:[-0.18,0,-0.16], RightLeg:[0.22,0,0]
+        };
+      }
       case 'land': return {
-        Spine:[0.45,0,0], Spine1:[0.20,0,0], Head:[-0.35,0,0],
-        LeftUpLeg:[-1.3,0,0.1], LeftLeg:[1.9,0,0],
-        RightUpLeg:[-1.3,0,-0.1], RightLeg:[1.9,0,0],
-        RightArm:[-0.5,0,0.4], LeftArm:[-0.5,0,-0.4]
+        // نزول على ركبة واحدة
+        Spine:[0.50,0,0], Spine1:[0.22,0,0], Head:[-0.45,0,0],
+        LeftUpLeg:[-1.15,0,0.16], LeftLeg:[1.45,0,0],
+        RightUpLeg:[0.75,0,-0.14], RightLeg:[2.05,0,0],
+        RightArm:[-1.05,0,0.55], RightForeArm:[-0.35,0,0],
+        LeftArm:[0.35,0,-0.55], LeftForeArm:[-0.30,0,0]
+      };
+      case 'mantle': return {
+        // طلوع من الحيطة بمجهود: الدراعين بتشد، الجسم مايل لقدام
+        Spine:[0.55,0,0], Spine1:[0.30,0,0], Head:[-0.55,0,0],
+        RightArm:[-2.30,0,0.35], RightForeArm:[-1.15,0,0],
+        LeftArm:[-2.30,0,-0.35], LeftForeArm:[-1.15,0,0],
+        LeftUpLeg:[-0.95,0,0.22], LeftLeg:[1.55,0,0],
+        RightUpLeg:[-0.75,0,-0.22], RightLeg:[1.35,0,0]
       };
       case 'crawl': return {
         Spine:[0.35,0,0], Spine1:[0.25,0,0], Head:[-0.55,0,0],
@@ -251,7 +268,7 @@ export class Hero{
     }
   }
 
-  _applyMode(mode, dt, speed, instant){
+  _applyMode(mode, dt, speed, instant, extra){
     if(!this.ready) return;
     // وزن الأنيميشن الأساسي
     const a=this.actions;
@@ -267,7 +284,7 @@ export class Hero{
       setW('idle',0.15); setW('walk',0); setW('run',0);
     }
     // طبقة الأوضاع اليدوية
-    const pose=this._poseFor(mode==='run'?'none':mode);
+    const pose=this._poseFor(mode==='run'?'none':mode, extra);
     const k=instant?1:(1-Math.exp(-10*(dt||0.016)));
     this._off=this._off||{};
     const keys=['RightArm','RightForeArm','LeftArm','LeftForeArm','Spine','Spine1','Head','LeftUpLeg','LeftLeg','RightUpLeg','RightLeg'];
@@ -281,14 +298,14 @@ export class Hero{
     }
   }
 
-  update(dt, speed, mode){
+  update(dt, speed, mode, extra){
     this._t+=dt;
     this.speedSmooth+=(speed-this.speedSmooth)*Math.min(1,dt*6);
     if(!this.ready){
       this.fallback.position.y=0.95+Math.sin(this._t*2)*0.02;
       return;
     }
-    this._applyMode(mode, dt, this.speedSmooth, false);
+    this._applyMode(mode, dt, this.speedSmooth, false, extra);
     if(this.mixer) this.mixer.update(dt);
     // بعد الأنيميشن: ضع الإزاحات
     const off=this._off||{};
