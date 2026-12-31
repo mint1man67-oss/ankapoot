@@ -375,7 +375,7 @@ export function buildCity(scene, opts={}){
 
   // ===== مساجد: قباب و مآذن فوق السطوح =====
   const mosqueCands=buildings.filter(b=>b.h>=10&&b.h<=48&&b.w>10&&b.d>10);
-  const nMosques=Math.min(20, Math.max(6, Math.floor(mosqueCands.length*0.13)));
+  const nMosques=Math.min(30, Math.max(8, Math.floor(mosqueCands.length*0.22)));
   const stoneGeos=[];
   for(let i=0;i<nMosques;i++){
     const b=mosqueCands[(Math.random()*mosqueCands.length)|0];
@@ -385,13 +385,15 @@ export function buildCity(scene, opts={}){
     const drum=new THREE.CylinderGeometry(r*0.92,r*0.96,0.9,14); drum.translate(b.x,top+0.45,b.z); stoneGeos.push(drum);
     const dome=new THREE.SphereGeometry(r,14,10,0,Math.PI*2,0,Math.PI/2); dome.translate(b.x,top+0.9,b.z); stoneGeos.push(dome);
     const fin=new THREE.ConeGeometry(0.22,1.1,8); fin.translate(b.x,top+0.9+r+0.5,b.z); stoneGeos.push(fin);
-    const nM=Math.random()>0.5?2:1;
+    const nM=2+((Math.random()*2)|0);
     for(let k=0;k<nM;k++){
-      const mx=b.x+(k===0?-1:1)*(b.w/2-1.0), mz=b.z+(Math.random()>0.5?1:-1)*(b.d/2-1.0);
-      const hh=rand(9,16);
-      const shaft=new THREE.CylinderGeometry(0.55,0.72,hh,10); shaft.translate(mx,top+hh/2,mz); stoneGeos.push(shaft);
-      const balc=new THREE.CylinderGeometry(1.0,1.0,0.35,12); balc.translate(mx,top+hh-0.7,mz); stoneGeos.push(balc);
-      const cap=new THREE.ConeGeometry(0.72,1.9,10); cap.translate(mx,top+hh+0.9,mz); stoneGeos.push(cap);
+      const sx=(k%2===0?-1:1)*(b.w/2-1.0);
+      const sz=(k<2?(Math.random()>0.5?1:-1):0)*(b.d/2-1.0);
+      const mx=b.x+sx+(k>1?rand(-2,2):0), mz=b.z+sz+(k>1?rand(-2,2):0);
+      const hh=rand(13,23);
+      const shaft=new THREE.CylinderGeometry(0.46,0.68,hh,8); shaft.translate(mx,top+hh/2,mz); stoneGeos.push(shaft);
+      const balc=new THREE.CylinderGeometry(1.0,0.9,0.4,8); balc.translate(mx,top+hh-0.8,mz); stoneGeos.push(balc);
+      const cap=new THREE.ConeGeometry(0.66,2.6,8); cap.translate(mx,top+hh+1.1,mz); stoneGeos.push(cap);
     }
   }
   if(stoneGeos.length){
@@ -597,6 +599,99 @@ export function buildCity(scene, opts={}){
   if(farGeos.length){
     const far=new THREE.Mesh(mergeGeometries(farGeos,false), new THREE.MeshStandardMaterial({color:0x151b26,roughness:1,emissive:0x05070c}));
     group.add(far);
+  }
+
+  // ===== برج حمام + بلكونات + أسلاك (طابع القاهرة) =====
+  const civicGeos=[];
+  const pushColored=(g,col)=>{
+    const gg=g.index?g.toNonIndexed():g;
+    const n=gg.attributes.position.count; const arr=new Float32Array(n*3);
+    const c=new THREE.Color(col);
+    for(let i=0;i<n;i++){ arr[i*3]=c.r; arr[i*3+1]=c.g; arr[i*3+2]=c.b; }
+    gg.setAttribute('color',new THREE.BufferAttribute(arr,3));
+    if(gg.attributes.uv) gg.deleteAttribute('uv');
+    if(gg.attributes.normal) gg.deleteAttribute('normal');
+    civicGeos.push(gg);
+  };
+
+  // برج حمام: صندوق شبكي بقبة مخروطية فوق السطح
+  for(const b of buildings){
+    if(b.h<9 || Math.random()>0.16) continue;
+    const s=rand(1.5,2.4);
+    const cx=b.x+rand(-b.w/4,b.w/4), cz=b.z+rand(-b.d/4,b.d/4);
+    const body=new THREE.BoxGeometry(s,s*1.8,s);
+    body.translate(cx,b.h+s*0.9,cz);
+    pushColored(body,0x9a7b57);
+    const cap=new THREE.ConeGeometry(s*0.92,s*0.7,4);
+    cap.rotateY(Math.PI/4); cap.translate(cx,b.h+s*1.8+s*0.32,cz);
+    pushColored(cap,0x6a4f36);
+    // حواف خشب
+    for(const dy of [0.35,1.0,1.55]){
+      const rim=new THREE.BoxGeometry(s*1.08,0.07,s*1.08);
+      rim.translate(cx,b.h+s*dy,cz);
+      pushColored(rim,0x4e3a28);
+    }
+  }
+
+  // بلكونات على الواجهات
+  for(const b of buildings){
+    if(b.h<8) continue;
+    const nBal=3+((Math.random()*4)|0);
+    for(let i=0;i<nBal;i++){
+      const side=(Math.random()*4)|0;
+      const y=rand(5,Math.max(6,b.h-3));
+      const w=rand(1.8,2.8), d=0.9;
+      let nx=0,nz=0,x=b.x,z=b.z,ry=0;
+      if(side===0){ nx=1; x=b.x+b.w/2+d/2; z=b.z+rand(-b.d/3,b.d/3); ry=Math.PI/2; }
+      else if(side===1){ nx=-1; x=b.x-b.w/2-d/2; z=b.z+rand(-b.d/3,b.d/3); ry=-Math.PI/2; }
+      else if(side===2){ nz=1; z=b.z+b.d/2+d/2; x=b.x+rand(-b.w/3,b.w/3); ry=0; }
+      else { nz=-1; z=b.z-b.d/2-d/2; x=b.x+rand(-b.w/3,b.w/3); ry=Math.PI; }
+      const slab=new THREE.BoxGeometry(w,0.14,d);
+      slab.rotateY(ry); slab.translate(x,y,z);
+      pushColored(slab,0xb9b2a4);
+      const rail=new THREE.BoxGeometry(w,0.6,0.08);
+      rail.rotateY(ry);
+      rail.translate(x+nx*d/2, y+0.37, z+nz*d/2);
+      pushColored(rail,0x8c8577);
+      if(Math.random()<0.45){
+        const cl=new THREE.PlaneGeometry(rand(0.7,1.3),rand(0.6,1.1));
+        cl.rotateY(ry);
+        cl.translate(x+nx*(d/2+0.03), y-0.42, z+nz*(d/2+0.03));
+        pushColored(cl,[0xc9d6e2,0xe0c9c9,0xbfd8bf,0xe8dfc0][(Math.random()*4)|0]);
+      }
+    }
+  }
+  if(civicGeos.length){
+    const cm=new THREE.Mesh(mergeGeometries(civicGeos,false),
+      new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:.04,side:THREE.DoubleSide}));
+    cm.frustumCulled=true; group.add(cm);
+  }
+
+  // أسلاك و حبال معلقة بين المباني
+  {
+    const pts=[];
+    for(let i=0;i<buildings.length;i++){
+      const a=buildings[i];
+      const b=buildings[(i*7+13)%buildings.length];
+      if(a===b) continue;
+      const dd=Math.hypot(a.x-b.x,a.z-b.z);
+      if(dd<14||dd>52||Math.random()>0.35) continue;
+      const ya=Math.min(a.h-1,rand(9,Math.min(26,a.h))), yb=Math.min(b.h-1,rand(9,Math.min(26,b.h)));
+      const segs=5;
+      for(let k=0;k<segs;k++){
+        const t0=k/segs, t1=(k+1)/segs;
+        const sag=1.6;
+        const p0=[a.x+(b.x-a.x)*t0, ya+(yb-ya)*t0-Math.sin(Math.PI*t0)*sag, a.z+(b.z-a.z)*t0];
+        const p1=[a.x+(b.x-a.x)*t1, ya+(yb-ya)*t1-Math.sin(Math.PI*t1)*sag, a.z+(b.z-a.z)*t1];
+        pts.push(p0[0],p0[1],p0[2],p1[0],p1[1],p1[2]);
+      }
+    }
+    if(pts.length){
+      const g=new THREE.BufferGeometry();
+      g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
+      const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x14161c,transparent:true,opacity:0.75}));
+      l.frustumCulled=true; group.add(l);
+    }
   }
 
   // ===== السماء =====
