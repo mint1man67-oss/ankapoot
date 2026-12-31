@@ -753,7 +753,7 @@ export function buildCity(scene, opts={}){
   }
   if(civicGeos.length){
     const cm=new THREE.Mesh(mergeGeometries(civicGeos,false),
-      new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:.04,side:THREE.DoubleSide}));
+      new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:.04,side:THREE.DoubleSide,emissive:0x11161c,emissiveIntensity:1}));
     cm.frustumCulled=true; group.add(cm); civicMesh=cm;
   }
 
