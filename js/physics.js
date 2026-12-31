@@ -70,6 +70,9 @@ export class Player{
       for(let i=0;i<arr.length;i++){
         const b=arr[i]; if(seen.has(b)) continue; seen.add(b);
         for(const dir of dirs){
+          const hx=dir.x, hz=dir.z, hl=Math.hypot(hx,hz)||1;
+          const ahead=(hx/hl)*fwd.x+(hz/hl)*fwd.z;
+          if(ahead<0.1) continue;
           const t=rayBox(ox,oy,oz,dir.x,dir.y,dir.z,b);
           if(t>4&&t<bestT){ bestT=t; bestP=new THREE.Vector3(ox+dir.x*t,oy+dir.y*t,oz+dir.z*t); }
         }
@@ -194,9 +197,16 @@ export class Player{
         const tang=v.clone().normalize();
         v.addScaledVector(tang,(v.y<0?7.5:3.0)*dt);
       }
-      // توجيه بالأيمن/الشمال
+      // توجيه بالأيمن/شمال
       if(turn!==0) v.addScaledVector(right,turn*9*dt);
-      v.addScaledVector(fwd,3.0*dt);
+      // ممنوع يتعلّق ساكن: لو بطيء، دفعة للأمام
+      const sp1=v.length();
+      if(sp1<14) v.addScaledVector(fwd,(14-sp1)*1.6*dt+6*dt);
+      if(sp1<5 && this.cool<=0){
+        const toA=this.rope.anchor.clone().sub(this.pos);
+        const aheadH=(toA.x*fwd.x+toA.z*fwd.z)/Math.max(1,Math.hypot(toA.x,toA.z));
+        if(aheadH<0.45){ this.detach(); this.cool=0.12; }
+      }
       p.addScaledVector(v,dt);
       const d=p.clone().sub(a); const dist=d.length();
       this.rope.taut=dist>this.rope.len;
