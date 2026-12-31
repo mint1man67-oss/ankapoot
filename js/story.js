@@ -151,7 +151,8 @@ export class Story{
     const p=this.player.pos;
     const start=V(p.x+40, 0, p.z+40);
     const car=makeCar(0x101218); car.position.copy(start); this.scene.add(car);
-    this.props.car={obj:car,t:0,speed:17,dir:1,axis:Math.random()>0.5?'x':'z'};
+    const axis=Math.random()>0.5?'x':'z';
+    this.props.car={obj:car,t:0,speed:16,axis,lane:axis==='x'?start.z:start.x,sign:1};
     this.spawnMarker(start.clone().setY(0.4),0xffd166);
     this.ui.objective.innerHTML='<b>عربية بتهرب</b><br>اقطع عليها الطريق';
     this.target=start.clone();
@@ -262,13 +263,13 @@ export class Story{
     if(this.mission===3&&this.props.car){
       const c=this.props.car, obj=c.obj;
       c.t+=dt;
-      const span=140;
-      const pos=((c.t*c.speed)%(span*2))-span;
-      if(c.axis==='x'){ obj.position.set(p.x>0?pos:-pos,0,obj.position.z); obj.rotation.y=Math.PI/2; }
-      else { obj.position.set(obj.position.x,0,p.z>0?pos:-pos); obj.rotation.y=0; }
+      const d=c.t*c.speed;
+      if(c.axis==='x'){ obj.position.set(obj.position.x+Math.cos(c.t*0.06)*c.speed*dt, 0, c.lane+Math.sin(c.t*0.5)*3); obj.rotation.y=Math.PI/2; }
+      else { obj.position.set(c.lane+Math.sin(c.t*0.5)*3, 0, obj.position.z+Math.cos(c.t*0.06)*c.speed*dt); obj.rotation.y=0; }
       this.target.copy(obj.position).setY(0.8);
       this.markers.forEach(m=>m.position.copy(obj.position).setY(0.4));
-      if(p.distanceTo(obj.position)<4.2){
+      const dh=Math.hypot(p.x-obj.position.x,p.z-obj.position.z);
+      if(dh<5.5 && Math.abs(p.y-obj.position.y)<7){
         this.scene.remove(obj); this.props.car=null;
         this.clearMarkers(); this.A.missionChime();
         this.playQueue('m3done');
@@ -289,6 +290,6 @@ export class Story{
     if(this.mission===10 && !this.queue.length && !this.speaking){ this.startM2(); }
     if(this.mission===11 && !this.queue.length && !this.speaking){ this.startM3(); }
     if(this.mission===12 && !this.queue.length && !this.speaking){ this.startFinal(); }
-    if(this.mission===13 && !this.queue.length && !this.speaking && this.timer>2){ this.finish(); }
+    if(this.mission===13 && !this.queue.length && !this.speaking){ this.finish(); }
   }
 }
