@@ -377,6 +377,12 @@ function loop(){
       lowFpsCount=fpsShown<26?lowFpsCount+1:0;
       if(lowFpsCount>6){ lowFpsCount=0; rebuildCity('low'); }
     }
+    // دقة عرض متغيرة: على الأجهزة الضعيفة نقلل البكسلات لحد ما الـFPS يتحسن
+    if(running&&quality==='low'&&!window.__noAuto){
+      const pr=renderer.getPixelRatio();
+      if(fpsShown<22&&pr>0.56) renderer.setPixelRatio(Math.max(0.56,pr-0.12));
+      else if(fpsShown>34&&pr<0.85) renderer.setPixelRatio(Math.min(0.85,pr+0.08));
+    }
   }
 }
 
