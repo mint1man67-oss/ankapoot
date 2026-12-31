@@ -314,8 +314,8 @@ export function buildCity(scene, opts={}){
       const cc=new THREE.Color(col);
       for(let i=0;i<n;i++){ arr[i*3]=cc.r; arr[i*3+1]=cc.g; arr[i*3+2]=cc.b; }
       gg.setAttribute('color',new THREE.BufferAttribute(arr,3));
-      if(gg.attributes.uv) gg.deleteAttribute('uv');
-      if(gg.attributes.normal) gg.deleteAttribute('normal');
+      if(!gg.attributes.normal) gg.computeVertexNormals();
+      if(!gg.attributes.uv) gg.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));
       parts.push(gg);
     }
     const merged=mergeGeometries(parts,false);
@@ -590,23 +590,31 @@ export function buildCity(scene, opts={}){
   }
 
   // ===== عربيات و تكاتك و ناس (instanced, بتتحرك) =====
-  const carGeo=new THREE.BoxGeometry(1.85,1.05,4.1);
-  const cabGeo=new THREE.BoxGeometry(1.6,0.62,1.9);
+  const carGeo=new THREE.BoxGeometry(1.8,0.52,4.2);
+  const cabGeo=new THREE.BoxGeometry(1.52,0.52,1.95);
   const carMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45,metalness:.3,vertexColors:false});
   const cars=new THREE.InstancedMesh(carGeo,carMat,NCARS);
-  const cabs=new THREE.InstancedMesh(cabGeo,new THREE.MeshStandardMaterial({color:0x223047,roughness:.3,metalness:.2}),NCARS);
+  const cabs=new THREE.InstancedMesh(cabGeo,new THREE.MeshStandardMaterial({color:0x2b3d52,roughness:.16,metalness:.6,emissive:0x16283c,emissiveIntensity:1}),NCARS);
+  const wheelGeo=new THREE.CylinderGeometry(0.37,0.37,0.24,10); wheelGeo.rotateZ(Math.PI/2);
+  const wheels=new THREE.InstancedMesh(wheelGeo,new THREE.MeshStandardMaterial({color:0x2a2c31,roughness:.9}),NCARS*4);
+  wheels.frustumCulled=false;
+  // سقف لامع بسيط فوق الكابينة يبان في النور
+  const roofGeo=new THREE.BoxGeometry(1.42,0.06,1.7);
+  const roofs=new THREE.InstancedMesh(roofGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.3,metalness:.5}),NCARS);
   cars.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NCARS*3),3);
   const carData=[];
   const carCols=[0xd8d8dc,0x2b3a55,0x7a1f24,0x1f4d3a,0x33363b,0xc9b45a,0x8899aa];
   for(let i=0;i<NCARS;i++){
     const alongX=Math.random()>0.5;
     const line=Math.floor(rand(-R,R+1));
-    const lane=rand(-4,4);
-    carData.push({alongX,line,lane,t:Math.random()*1000,speed:rand(7,15),dir:Math.random()>0.5?1:-1});
+    const dir=Math.random()>0.5?1:-1;
+    const lane=dir*(3.5+rand(-0.3,0.3));
+    carData.push({alongX,line,lane,t:Math.random()*1000,speed:rand(7,15),dir});
     const c=new THREE.Color(pick(carCols));
     cars.setColorAt(i,c);
+    roofs.setColorAt(i,c);
   }
-  group.add(cars,cabs);
+  group.add(cars,cabs,wheels,roofs);
   // هالات كشافات
   const glowGeo=new THREE.PlaneGeometry(5.5,9); glowGeo.rotateX(-Math.PI/2);
   const glowTex=(()=>{
@@ -691,8 +699,8 @@ export function buildCity(scene, opts={}){
     const c=new THREE.Color(col);
     for(let i=0;i<n;i++){ arr[i*3]=c.r; arr[i*3+1]=c.g; arr[i*3+2]=c.b; }
     gg.setAttribute('color',new THREE.BufferAttribute(arr,3));
-    if(gg.attributes.uv) gg.deleteAttribute('uv');
-    if(gg.attributes.normal) gg.deleteAttribute('normal');
+    if(!gg.attributes.normal) gg.computeVertexNormals();
+    if(!gg.attributes.uv) gg.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(n*2),2));
     civicGeos.push(gg);
   };
 
@@ -854,8 +862,9 @@ export function buildCity(scene, opts={}){
       const span=CELL*(R+2);
       let pos=((c.t%(span*2))+span*2)%(span*2)-span;
       let x,z,rot;
-      if(c.alongX){ x=pos; z=c.line*CELL+c.lane; rot=c.dir>0?0:Math.PI; }
-      else { z=pos; x=c.line*CELL+c.lane; rot=c.dir>0?Math.PI/2:-Math.PI/2; }
+      const roadC=(c.line+0.5)*CELL; // نص الشارع بين البلوكات
+      if(c.alongX){ x=pos; z=roadC+c.lane; rot=c.dir>0?0:Math.PI; }
+      else { z=pos; x=roadC+c.lane; rot=c.dir>0?Math.PI/2:-Math.PI/2; }
       if(heroPos){
         const dx=x-heroPos.x, dz=z-heroPos.z;
         if(Math.hypot(dx,dz)>150){
@@ -863,26 +872,38 @@ export function buildCity(scene, opts={}){
           const hx=Math.round(heroPos.x/CELL), hz=Math.round(heroPos.z/CELL);
           if(c.alongX){ c.line=hz+Math.round(rand(-2,2)); c.t=heroPos.x+rand(-60,60)+CELL*(R+2); }
           else { c.line=hx+Math.round(rand(-2,2)); c.t=heroPos.z+rand(-60,60)+CELL*(R+2); }
-          x=c.alongX?heroPos.x+rand(-70,70):c.line*CELL+c.lane;
-          z=c.alongX?c.line*CELL+c.lane:heroPos.z+rand(-70,70);
+          x=c.alongX?heroPos.x+rand(-70,70):roadC+c.lane;
+          z=c.alongX?roadC+c.lane:heroPos.z+rand(-70,70);
         }
       }
-      dummy2.position.set(x,0.62,z); dummy2.rotation.set(0,rot,0); dummy2.scale.setScalar(1); dummy2.updateMatrix();
+      dummy2.position.set(x,0.66,z); dummy2.rotation.set(0,rot,0); dummy2.scale.setScalar(1); dummy2.updateMatrix();
       cars.setMatrixAt(i,dummy2.matrix);
-      dummy2.position.y=1.42; dummy2.scale.set(1,1,0.9); dummy2.updateMatrix();
+      dummy2.position.y=1.16; dummy2.scale.set(1,1,1); dummy2.updateMatrix();
       cabs.setMatrixAt(i,dummy2.matrix);
+      dummy2.position.y=1.45; dummy2.updateMatrix();
+      roofs.setMatrixAt(i,dummy2.matrix);
+      {
+        const cr0=Math.cos(rot), sr0=Math.sin(rot);
+        for(let wj=0;wj<4;wj++){
+          const wx=(wj%2?0.84:-0.84), wz=(wj<2?1.38:-1.38);
+          dummy2.position.set(x+wx*cr0+wz*sr0,0.33,z-wx*sr0+wz*cr0);
+          dummy2.rotation.set(0,rot,0); dummy2.scale.set(1,1,1); dummy2.updateMatrix();
+          wheels.setMatrixAt(i*4+wj,dummy2.matrix);
+        }
+        dummy2.rotation.set(0,rot,0);
+      }
       dummy2.position.set(x+Math.sin(rot)*5.2,0.05,z+Math.cos(rot)*5.2);
       dummy2.scale.set(1,1,1); dummy2.updateMatrix(); glows.setMatrixAt(i,dummy2.matrix);
       const cr=Math.cos(rot), sr=Math.sin(rot);
       for(let j=0;j<2;j++){
         const dx=(j?1:-1)*0.64;
         dummy2.scale.set(1,1,1); dummy2.rotation.set(0,rot,0);
-        dummy2.position.set(x+dx*cr+2.06*sr,0.70,z-dx*sr+2.06*cr); dummy2.updateMatrix(); heads.setMatrixAt(i*2+j,dummy2.matrix);
-        dummy2.position.set(x+dx*cr-2.06*sr,0.76,z-dx*sr-2.06*cr); dummy2.updateMatrix(); tails.setMatrixAt(i*2+j,dummy2.matrix);
+        dummy2.position.set(x+dx*cr+2.08*sr,0.78,z-dx*sr+2.08*cr); dummy2.updateMatrix(); heads.setMatrixAt(i*2+j,dummy2.matrix);
+        dummy2.position.set(x+dx*cr-2.08*sr,0.84,z-dx*sr-2.08*cr); dummy2.updateMatrix(); tails.setMatrixAt(i*2+j,dummy2.matrix);
       }
     }
     cars.instanceMatrix.needsUpdate=true; cabs.instanceMatrix.needsUpdate=true; glows.instanceMatrix.needsUpdate=true;
-    heads.instanceMatrix.needsUpdate=true; tails.instanceMatrix.needsUpdate=true;
+    heads.instanceMatrix.needsUpdate=true; tails.instanceMatrix.needsUpdate=true; wheels.instanceMatrix.needsUpdate=true; roofs.instanceMatrix.needsUpdate=true;
     // ناس
     for(let i=0;i<NPED&&PEDS;i++){
       const p=pedData[i];
@@ -907,11 +928,11 @@ export function buildCity(scene, opts={}){
     cars.count=low?Math.min(14,NCARS):NCARS;
     cabs.count=low?Math.min(14,NCARS):NCARS;
     glows.count=cars.count;
-    heads.count=cars.count*2; tails.count=cars.count*2;
+    heads.count=cars.count*2; tails.count=cars.count*2; wheels.count=cars.count*4; roofs.count=cars.count;
     poolM.visible=!low;
     if(civicMesh) civicMesh.visible=true; // البلكونات و أبراج الحمام بتفضل — هي طابع المدينة
     if(cableLines) cableLines.visible=!low;
     scene.fog=low?null:new THREE.FogExp2(0x111a28,0.0072);
   }
-  return {group, buildings, near, update, R, CELL, BLOCK, setQuality, peds, cars, cabs, signGroup};
+  return {group, buildings, near, update, R, CELL, BLOCK, setQuality, peds, cars, cabs, wheels, heads, tails, roofs, signGroup};
 }
