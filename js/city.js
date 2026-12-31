@@ -614,6 +614,12 @@ export function buildCity(scene, opts={}){
   const glows=new THREE.InstancedMesh(glowGeo,
     new THREE.MeshBasicMaterial({map:glowTex,transparent:true,opacity:0.5,blending:THREE.AdditiveBlending,depthWrite:false}),NCARS);
   group.add(glows);
+  // كشافات قدام و فوانيس ورا
+  const lampGeo=new THREE.BoxGeometry(0.46,0.18,0.12);
+  const heads=new THREE.InstancedMesh(lampGeo,new THREE.MeshBasicMaterial({color:0xfff4d6}),NCARS*2);
+  const tails=new THREE.InstancedMesh(lampGeo,new THREE.MeshBasicMaterial({color:0xff2a10}),NCARS*2);
+  heads.frustumCulled=false; tails.frustumCulled=false;
+  group.add(heads,tails);
 
   const pedGeo=new THREE.CapsuleGeometry(0.22,0.85,3,7);
   const NPED=PEDS?90:0;
@@ -861,8 +867,16 @@ export function buildCity(scene, opts={}){
       cabs.setMatrixAt(i,dummy2.matrix);
       dummy2.position.set(x+Math.sin(rot)*5.2,0.05,z+Math.cos(rot)*5.2);
       dummy2.scale.set(1,1,1); dummy2.updateMatrix(); glows.setMatrixAt(i,dummy2.matrix);
+      const cr=Math.cos(rot), sr=Math.sin(rot);
+      for(let j=0;j<2;j++){
+        const dx=(j?1:-1)*0.64;
+        dummy2.scale.set(1,1,1); dummy2.rotation.set(0,rot,0);
+        dummy2.position.set(x+dx*cr+2.06*sr,0.70,z-dx*sr+2.06*cr); dummy2.updateMatrix(); heads.setMatrixAt(i*2+j,dummy2.matrix);
+        dummy2.position.set(x+dx*cr-2.06*sr,0.76,z-dx*sr-2.06*cr); dummy2.updateMatrix(); tails.setMatrixAt(i*2+j,dummy2.matrix);
+      }
     }
     cars.instanceMatrix.needsUpdate=true; cabs.instanceMatrix.needsUpdate=true; glows.instanceMatrix.needsUpdate=true;
+    heads.instanceMatrix.needsUpdate=true; tails.instanceMatrix.needsUpdate=true;
     // ناس
     for(let i=0;i<NPED&&PEDS;i++){
       const p=pedData[i];
@@ -886,6 +900,8 @@ export function buildCity(scene, opts={}){
     peds.visible=!low;
     cars.count=low?Math.min(14,NCARS):NCARS;
     cabs.count=low?Math.min(14,NCARS):NCARS;
+    glows.count=cars.count;
+    heads.count=cars.count*2; tails.count=cars.count*2;
     poolM.visible=!low;
     if(civicMesh) civicMesh.visible=true; // البلكونات و أبراج الحمام بتفضل — هي طابع المدينة
     if(cableLines) cableLines.visible=!low;
