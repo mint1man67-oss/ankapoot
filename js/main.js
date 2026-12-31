@@ -54,7 +54,7 @@ function boot(){
     if(quality==='low'&&city.setQuality) city.setQuality('low');
     loadBar.style.width='58%'; loadTxt.textContent='بتركّب المباني…';
     setTimeout(()=>{
-      hero=new Hero(); scene.add(hero.group);
+      hero=new Hero(); scene.add(hero.group); window.__heroRef=hero;
       heroLight=new THREE.PointLight(0xfff0dd,14,20,2); scene.add(heroLight);
       heroFill=new THREE.PointLight(0x9fd0ff,5.5,26,2); scene.add(heroFill);
       player=new Player(city);
@@ -221,8 +221,9 @@ function loop(){
     const a=window.__closeup.ang||0, d=window.__closeup.dist||2.6;
     const hx=player.pos.x+Math.sin(player.heading+Math.PI+a)*d;
     const hz=player.pos.z+Math.cos(player.heading+Math.PI+a)*d;
-    camera.position.set(hx,player.pos.y+1.25,hz);
-    camera.lookAt(player.pos.x,player.pos.y+1.05,player.pos.z);
+    camera.position.set(hx,player.pos.y+(window.__closeup.h!==undefined?window.__closeup.h:1.25),hz);
+    const ly=(window.__closeup.ly!==undefined?window.__closeup.ly:1.05);
+    camera.lookAt(player.pos.x,player.pos.y+ly,player.pos.z);
   }
   if(shake>0){
     camera.position.x+=(Math.random()-0.5)*shake;
