@@ -1,6 +1,6 @@
 import * as THREE from './three.module.js';
 
-const G=27, AIR_DRAG=0.014, RUN_MAX=15, RUN_ACC=34, AIR_MAX=46;
+const G=30, AIR_DRAG=0.014, RUN_MAX=15, RUN_ACC=34, AIR_MAX=46;
 
 // تقاطع شعاع مع صندوق (AABB) — أسرع من raycast المشهد
 function rayBox(ox,oy,oz,dx,dy,dz,b){
@@ -79,13 +79,16 @@ export class Player{
     // لو مفيش حاجة: دور على أعلى مبنى في المخروط اللي قدامك
     if(!bestP){
       let bestScore=-1e9, bestB=null;
-      const cands=this.city.near(ox+fwd.x*40, oz+fwd.z*40);
+      const cands=[];
+      for(const k of this.city.buildings){
+        if(Math.hypot(k.x-ox,k.z-oz)<72) cands.push(k);
+      }
       for(const b of cands){
         const dx=b.x-ox, dz=b.z-oz;
         const dist=Math.hypot(dx,dz);
-        if(dist<8||dist>80) continue;
+        if(dist<6||dist>100) continue;
         const dot=(dx*fwd.x+dz*fwd.z)/dist;
-        if(dot<0.35) continue;
+        if(dot<-0.45) continue;
         const rise=b.h-this.pos.y;
         if(rise<-14) continue;
         const score=dot*22+Math.max(-10,Math.min(30,rise))*0.9-dist*0.25;
@@ -110,8 +113,16 @@ export class Player{
       this.vel.set(fwd2.x*15,9.5,fwd2.z*15);
       this.pos.y+=0.2; this.onGround=false;
     } else {
-      this.vel.addScaledVector(fwd2,3.5);
-      if(this.vel.length()<9) this.vel.addScaledVector(fwd2,4);
+      // حافظ على الزخم: السرعة متقلش تحت ٢٤ م/ث
+      const sp=this.vel.length();
+      const dir=sp>0.5?this.vel.clone().normalize():fwd2.clone();
+      // خلّي الحركة مماسية للخيط
+      const toA=bestP.clone().sub(this.pos).normalize();
+      const radial=dir.dot(toA);
+      const tang=dir.clone().addScaledVector(toA,-radial).normalize();
+      const keep=Math.max(sp,24);
+      this.vel.copy(tang.multiplyScalar(Math.min(keep,46)));
+      this.vel.y+=3;
     }
     if(this.events.onAttach) this.events.onAttach(bestP);
     return true;
@@ -175,7 +186,7 @@ export class Player{
     if(this.mode==='swing' && this.rope.active){
       const a=this.rope.anchor;
       // تقصير الخيط و انت نازل = سرعة، و تطويله و انت طالع
-      if(v.y<-1) this.rope.len=Math.max(14,this.rope.len-13*dt);
+      if(v.y<-1) this.rope.len=Math.max(12,this.rope.len-11*dt);
       else this.rope.len=Math.min(40,this.rope.len+4*dt);
       // ضخّ مماسي: يزود السرعة في اتجاه الحركة
       const sp0=v.length();
@@ -214,10 +225,10 @@ export class Player{
     if(input.space && this.mode!=='wall'){
       if(this.rope.active){
         const slack=p.distanceTo(this.rope.anchor) < this.rope.len-0.8;
-        if(v.y>0.4 && slack && this.cool<=0){ this.detach(); this.cool=0.10; this.chain++; }
+        if(v.y>0.4 && slack && this.cool<=0){ this.detach(); this.cool=0.06; this.chain++; }
       } else if(this.cool<=0){
         this.tryAttach();
-        this.cool=0.10;
+        this.cool=0.06;
       }
     }
 
