@@ -26,8 +26,8 @@ function boot(){
     loadBar.style.width='58%'; loadTxt.textContent='بتركّب المباني…';
     setTimeout(()=>{
       hero=new Hero(); scene.add(hero.group);
-      heroLight=new THREE.PointLight(0xfff0dd,7,16,2); scene.add(heroLight);
-      heroFill=new THREE.PointLight(0x9fd0ff,3.2,22,2); scene.add(heroFill);
+      heroLight=new THREE.PointLight(0xfff0dd,14,20,2); scene.add(heroLight);
+      heroFill=new THREE.PointLight(0x9fd0ff,5.5,26,2); scene.add(heroFill);
       player=new Player(city);
       // نقطة بداية: سطح متوسط الارتفاع و حواليه مباني أعلى
       const cands=city.buildings.filter(b=>b.h>20&&b.h<30&&Math.abs(b.x)<90&&Math.abs(b.z)<90);
