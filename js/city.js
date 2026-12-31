@@ -208,13 +208,14 @@ export function buildCity(scene, opts={}){
   ],false);
   // طبق دش على عمود
   const dishGeo=mergeGeometries([
-    new THREE.CylinderGeometry(0.05,0.05,0.8,6).translate(0,0.4,0),
-    new THREE.ConeGeometry(0.5,0.2,14,1,true).rotateX(-0.6).translate(0,0.84,0)
+    new THREE.CylinderGeometry(0.09,0.11,0.55,8).translate(0,0.27,0),
+    new THREE.ConeGeometry(0.55,0.22,16,1,true).rotateX(-0.55).translate(0,0.62,0),
+    new THREE.SphereGeometry(0.06,8,6).translate(0,0.66,0.18)
   ],false);
   const parGeo=new THREE.BoxGeometry(1,0.7,0.25);
   const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0x8d979e,roughness:.34,metalness:.55,emissive:0x2e363d,emissiveIntensity:0.5}),buildings.length);
   const acs=new THREE.InstancedMesh(acGeo,new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:.55,metalness:.15,emissive:0x262d33,emissiveIntensity:0.6}),buildings.length*2);
-  const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0xdfe4e8,roughness:.45,metalness:.15,side:THREE.DoubleSide,emissive:0x3a444c,emissiveIntensity:0.9}),buildings.length);
+  const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0xe6ebef,roughness:.4,metalness:.2,side:THREE.DoubleSide,emissive:0x55606a,emissiveIntensity:1.0}),buildings.length);
   // فتحة سلم + ماسورة + حبل غسيل
   const pd=new THREE.Object3D();
   const hatchGeo=new THREE.BoxGeometry(1.3,0.55,1.3);
