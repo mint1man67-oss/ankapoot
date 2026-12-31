@@ -178,6 +178,19 @@ export class Player{
       if(p.y>=this.supportAt(p.x,p.z,p.y+1)-0.1 && this.supportAt(p.x,p.z,p.y+1)>0){
         this.mode='ground'; this.onGround=true;
       }
+      // وصلت حرف الحيطة؟ اطلع على السطح بدل ما تفضل تتسلق للسما
+      if(this.wallTop){
+        if(p.y>=this.wallTop-0.3){
+          p.y=this.wallTop+0.05;
+          p.x-=n.x*0.85; p.z-=n.z*0.85;
+          this.mode='ground'; this.onGround=true; this.vel.set(0,0,0);
+          this.wallTop=0;
+          if(this.events.onStep) this.events.onStep('roof');
+          return;
+        }
+        // حماية: لو عدى ارتفاع الحيطة بأي حال، سيب الحيطة
+        if(p.y>this.wallTop+2){ this.mode='air'; this.onGround=false; this.wallTop=0; return; }
+      }
       if(input.space){ this.detach(); this.tryAttach(); }
       return;
     }
@@ -286,7 +299,7 @@ export class Player{
       // الحيطة: لو W و انت واقف جنب مبنى أعلى منك
       if(input.forward){
         const w=this.wallNear();
-        if(w && w.h>p.y+2){ this.mode='wall'; this.wallNormal.copy(w.n); this.vel.set(0,0,0); if(this.events.onWall) this.events.onWall(); }
+        if(w && w.h>p.y+2){ this.mode='wall'; this.wallNormal.copy(w.n); this.wallTop=w.h; this.vel.set(0,0,0); if(this.events.onWall) this.events.onWall(); }
       }
       return;
     }
@@ -297,7 +310,7 @@ export class Player{
       this.resolveWalls(false);
       const w=this.wallNear();
       if(w && (input.forward||input.space) && w.h>p.y+1.5 && v.y<4){
-        this.mode='wall'; this.wallNormal.copy(w.n); this.vel.set(0,0,0);
+        this.mode='wall'; this.wallNormal.copy(w.n); this.wallTop=w.h; this.vel.set(0,0,0);
         if(this.events.onWall) this.events.onWall();
       }
     } else {
