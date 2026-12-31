@@ -2,7 +2,7 @@ import * as THREE from './three.module.js';
 import {buildCity} from './city.js';
 import {Hero} from './hero.js';
 import {Player} from './physics.js';
-import {Story} from './story.js';
+import {Story,VOICE_FILES} from './story.js';
 import * as A from './audio.js';
 
 const canvas=document.getElementById('c');
@@ -241,7 +241,7 @@ function wirePlayer(){
 
 // ===== واجهة =====
 el('playBtn').onclick=()=>{
-  A.initAudio(); A.initVoice();
+  A.initAudio(); A.preloadVoices(VOICE_FILES);
   el('menu').classList.add('hidden');
   el('hud').classList.add('on');
   running=true; paused=false;
