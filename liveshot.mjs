@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await b.newPage({viewport:{width:1100,height:700}});
+const errs=[]; page.on('pageerror',e=>errs.push(e.message));
+await page.goto('https://mint1man67-oss.github.io/ankapoot/',{waitUntil:'load'});
+await page.waitForTimeout(4500);
+if(await page.isVisible('#playBtn')) await page.click('#playBtn');
+await page.waitForTimeout(9000);
+await page.keyboard.down('KeyW'); await page.waitForTimeout(1200); await page.keyboard.up('KeyW');
+await page.screenshot({path:'/tmp/live-now.png'});
+console.log('errs='+JSON.stringify(errs.slice(0,3)));
+await b.close();
