@@ -198,6 +198,7 @@ export class Story{
   }
 
   update(dt){
+    if(this.done) return;   // بعد النهاية/الوضع الحر مفيش منطق قصة
     this.timer+=dt;
     // الحوار
     if(this.speaking){
