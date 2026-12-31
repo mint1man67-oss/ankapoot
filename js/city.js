@@ -724,6 +724,7 @@ export function buildCity(scene, opts={}){
 
   // ===== إضاءة =====
   const hemi=new THREE.HemisphereLight(0x4a5f80,0x2f2a26,0.85); scene.add(hemi);
+  const amb=new THREE.AmbientLight(0x2c3a55,0.55); scene.add(amb);
   const moon=new THREE.DirectionalLight(0xa8c0dc,0.42); moon.position.set(-80,140,60); scene.add(moon);
   const cityGlow=new THREE.PointLight(0xffa860,1.1,220,2); cityGlow.position.set(0,26,0); scene.add(cityGlow);
   // هالة دافية على الشوارع
