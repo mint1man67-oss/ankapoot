@@ -181,6 +181,13 @@ function loop(){
   const k=1-Math.exp(-(player&&player.mode==='swing'?7.5:9.5)*dt);
   camPos.lerp(goal,k);
   camera.position.copy(camPos);
+  if(window.__closeup&&player){
+    const a=window.__closeup.ang||0, d=window.__closeup.dist||2.6;
+    const hx=player.pos.x+Math.sin(player.heading+Math.PI+a)*d;
+    const hz=player.pos.z+Math.cos(player.heading+Math.PI+a)*d;
+    camera.position.set(hx,player.pos.y+1.25,hz);
+    camera.lookAt(player.pos.x,player.pos.y+1.05,player.pos.z);
+  }
   if(shake>0){
     camera.position.x+=(Math.random()-0.5)*shake;
     camera.position.y+=(Math.random()-0.5)*shake;
