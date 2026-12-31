@@ -475,6 +475,7 @@ function wirePlayer(){
 
 // ===== واجهة =====
 el('playBtn').onclick=()=>{
+  if(!player||!story) return;
   A.initAudio(); A.preloadVoices(VOICE_FILES);
   el('menu').classList.add('hidden');
   el('hud').classList.add('on');
