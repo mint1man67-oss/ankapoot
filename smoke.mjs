@@ -1,0 +1,12 @@
+import { chromium } from 'playwright';
+const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await b.newPage({viewport:{width:1000,height:640}});
+const logs=[]; page.on('pageerror',e=>logs.push(e.message.slice(0,140)));
+await page.goto('http://localhost:8183/',{waitUntil:'load'});
+await page.waitForTimeout(4500);
+if(await page.isVisible('#playBtn')) await page.click('#playBtn');
+await page.waitForTimeout(1500);
+console.log(JSON.stringify({logs:logs.slice(0,2),ready:await page.evaluate(()=>!!(window.__heroRef&&window.__heroRef.bones&&window.__heroRef.bones.Head)),calls:await page.evaluate(()=>window.__renderer.info.render.calls)}));
+await page.evaluate(()=>{window.__closeup={ang:2.4,dist:12,h:9,ly:1.0};});
+await page.waitForTimeout(500); await page.screenshot({path:'/tmp/s-roof.png'});
+await b.close();
