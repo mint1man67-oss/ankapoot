@@ -15,6 +15,8 @@ function facadeTexture(base){
     g.fillStyle=`rgba(0,0,0,${Math.random()*0.05})`;
     g.fillRect(Math.random()*S,Math.random()*S,3,3);
   }
+  // رقعة الأسطح (أسمنت غامق) في الركن — الأسطح بتاخد UV ثابت هنا
+  g.fillStyle='#26262a'; g.fillRect(0,0,10,10);
   const cell=S/4, pad=cell*0.22;
   for(let y=0;y<4;y++)for(let x=0;x<4;x++){
     const wx=x*cell+pad, wy=y*cell+pad, ww=cell-pad*2, wh=cell*0.52;
@@ -99,6 +101,8 @@ export function buildCity(scene, opts={}){
     // مقياس النوافذ: كل 3.1م شباك
     const sx=Math.max(1,Math.round(b.w/3.1)), sy=Math.max(1,Math.round(b.h/3.0));
     for(let i=0;i<uv.count;i++){ uv.setXY(i, uv.getX(i)*sx/2, uv.getY(i)*sy/2); }
+    // أوجه السطح و القاع: رقعة الأسمنت
+    for(let i=8;i<16;i++) uv.setXY(i, 0.006, 0.006);
     geo.translate(b.x, b.h/2, b.z);
     (byColor[b.c]=byColor[b.c]||[]).push(geo);
   }
@@ -106,8 +110,8 @@ export function buildCity(scene, opts={}){
     const merged=mergeGeometries(byColor[col],false);
     const tex=facadeTexture(col);
     const mat=new THREE.MeshStandardMaterial({
-      map:tex, emissiveMap:tex, emissive:0xffffff, emissiveIntensity:0.42,
-      roughness:0.9, metalness:0.02, vertexColors:false
+      map:tex, emissiveMap:tex, emissive:0xffffff, emissiveIntensity:0.36,
+      roughness:0.92, metalness:0.02, vertexColors:false
     });
     const m=new THREE.Mesh(merged,mat); m.frustumCulled=true; group.add(m);
   }
@@ -179,10 +183,9 @@ export function buildCity(scene, opts={}){
   const poolGeo=new THREE.CircleGeometry(3.2,14);
   const poleMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.8});
   const headMat=new THREE.MeshBasicMaterial({color:0xffc98a});
-  const poolMat=new THREE.MeshBasicMaterial({color:0xffb066,transparent:true,opacity:0.13,blending:THREE.AdditiveBlending,depthWrite:false});
+  const poolMat=new THREE.MeshBasicMaterial({color:0xffa860,transparent:true,opacity:0.26,blending:THREE.AdditiveBlending,depthWrite:false});
   const poles=[],heads=[],pools=[];
   for(let bx=-R;bx<=R;bx++)for(let bz=-R;bz<=R;bz++){
-    if(Math.random()>0.5) continue;
     const x=bx*CELL+BLOCK/2+1.4, z=bz*CELL+rand(-BLOCK/2,BLOCK/2);
     const p=new THREE.Mesh(poleGeo,poleMat); p.position.set(x,3.25,z); group.add(p);
     const hd=new THREE.Mesh(headGeo,headMat); hd.position.set(x-0.5,6.5,z); group.add(hd);
@@ -266,8 +269,8 @@ export function buildCity(scene, opts={}){
   scene.fog=new THREE.FogExp2(0x0b1017,0.0072);
 
   // ===== إضاءة =====
-  const hemi=new THREE.HemisphereLight(0x2a3a52,0x120d0a,0.55); scene.add(hemi);
-  const moon=new THREE.DirectionalLight(0x9fb8d8,0.35); moon.position.set(-80,140,60); scene.add(moon);
+  const hemi=new THREE.HemisphereLight(0x2b3d58,0x1a1210,0.34); scene.add(hemi);
+  const moon=new THREE.DirectionalLight(0x9fb8d8,0.24); moon.position.set(-80,140,60); scene.add(moon);
   const cityGlow=new THREE.PointLight(0xffa860,1.1,220,2); cityGlow.position.set(0,26,0); scene.add(cityGlow);
 
   // ===== شبكة بحث سريعة عن المباني =====
