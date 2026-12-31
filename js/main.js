@@ -72,33 +72,107 @@ function boot(){
 }
 
 // ===== خيط العنكبوت =====
-let webMesh=null;
 const UP=new THREE.Vector3(0,1,0);
+const WEBN=14, WEBW=0.05;
+let webMesh=null, webGeo=null, webPos=null, webSplat=null, webSplatMat=null;
+const webState={t:1, on:false, fade:0, from:new THREE.Vector3(), to:new THREE.Vector3()};
+
+function webSplatTexture(){
+  const S=128, c=document.createElement('canvas'); c.width=c.height=S;
+  const g=c.getContext('2d');
+  g.clearRect(0,0,S,S);
+  g.strokeStyle='rgba(240,252,248,0.95)'; g.lineWidth=3.2; g.lineCap='round';
+  for(let i=0;i<10;i++){
+    const a=i/10*Math.PI*2;
+    g.beginPath(); g.moveTo(64,64);
+    g.lineTo(64+Math.cos(a)*58,64+Math.sin(a)*58); g.stroke();
+  }
+  g.lineWidth=2.2;
+  for(let r=14;r<=50;r+=12){
+    g.beginPath();
+    for(let i=0;i<=10;i++){ const a=i/10*Math.PI*2; const x=64+Math.cos(a)*r, y=64+Math.sin(a)*r; i?g.lineTo(x,y):g.moveTo(x,y); }
+    g.stroke();
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
 function makeWebLine(){
-  const geo=new THREE.CylinderGeometry(0.035,0.035,1,5,1,true);
-  geo.translate(0,0.5,0);
-  const mat=new THREE.MeshBasicMaterial({color:0xe8fff8,transparent:true,opacity:0.92});
-  webMesh=new THREE.Mesh(geo,mat); webMesh.frustumCulled=false; webMesh.visible=false;
+  webGeo=new THREE.BufferGeometry();
+  webPos=new Float32Array((WEBN+1)*2*3);
+  webGeo.setAttribute('position',new THREE.BufferAttribute(webPos,3));
+  const idx=[];
+  for(let i=0;i<WEBN;i++){
+    const a=i*2, b=i*2+1, c2=i*2+2, d=i*2+3;
+    idx.push(a,b,c2, b,d,c2);
+  }
+  webGeo.setIndex(idx);
+  const mat=new THREE.MeshBasicMaterial({color:0xdfeeea,transparent:true,opacity:0.95,side:THREE.DoubleSide,depthWrite:false});
+  webMesh=new THREE.Mesh(webGeo,mat); webMesh.frustumCulled=false; webMesh.visible=false;
   scene.add(webMesh);
 }
-const _hw=new THREE.Vector3();
-let spark=null;
+
 function makeSpark(){
-  const g=new THREE.SphereGeometry(0.22,8,6);
-  spark=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xdff9f2,transparent:true,opacity:0.9}));
-  spark.visible=false; scene.add(spark);
+  webSplatMat=new THREE.MeshBasicMaterial({map:webSplatTexture(),transparent:true,opacity:0.95,depthWrite:false,side:THREE.DoubleSide});
+  webSplat=new THREE.Mesh(new THREE.PlaneGeometry(1.5,1.5),webSplatMat);
+  webSplat.visible=false; scene.add(webSplat);
 }
-function updateWebLine(){
-  if(!player.rope.active){ webMesh.visible=false; if(spark) spark.visible=false; return; }
+
+const _hw=new THREE.Vector3(), _tan=new THREE.Vector3(), _side=new THREE.Vector3(), _view=new THREE.Vector3(), _pt=new THREE.Vector3();
+let spark=null; // اسم قديم متبقّي عشان أي كود تاني
+
+function updateWebLine(dt){
+  const active=player.rope.active;
+  if(active){
+    hero.handWorld(_hw);
+    webState.from.copy(_hw);
+    webState.to.copy(player.rope.anchor);
+    webState.on=true;
+    webState.fade=1;
+    webState.t=Math.min(1,webState.t+(dt||0.016)/0.10); // الخيط بيمتد في ~٠.١ ثانية
+  } else if(webState.on){
+    webState.fade-=((dt||0.016)/0.16); // بعد الفك: fade سريع
+    if(webState.fade<=0){ webState.fade=0; webState.on=false; }
+  }
+  if(!webState.on||webState.fade<=0){
+    webMesh.visible=false; if(webSplat) webSplat.visible=false; return;
+  }
+  const ease=1-Math.pow(1-webState.t,3);
+  const end=webState.to;
+  const tip=webState.from.clone().lerp(end,ease);
+  const len=webState.from.distanceTo(tip);
+  const sagDir=webState.from.clone().sub(tip).normalize().cross(UP).normalize();
+  const sag=(0.10+len*0.012)*(1-webState.t*0.55);
+  camera.getWorldDirection(_view);
+  // نقطة على القوس
+  const P=(u)=>{
+    const x=webState.from.x+(tip.x-webState.from.x)*u;
+    const y=webState.from.y+(tip.y-webState.from.y)*u;
+    const z=webState.from.z+(tip.z-webState.from.z)*u;
+    const s=Math.sin(Math.PI*u)*sag;
+    return [x+sagDir.x*s, y+sagDir.y*s-0.02, z+sagDir.z*s];
+  };
+  // عرض الشريط في اتجاه عمودي على الخيط و على نظر الكاميرا
+  for(let i=0;i<=WEBN;i++){
+    const u=i/WEBN;
+    const p=P(u), q=P(Math.min(1,u+1/WEBN));
+    _tan.set(q[0]-p[0],q[1]-p[1],q[2]-p[2]).normalize();
+    _side.copy(_tan).cross(_view).normalize().multiplyScalar(WEBW*(1-0.25*u));
+    const k=i*6;
+    webPos[k]  =p[0]+_side.x; webPos[k+1]=p[1]+_side.y; webPos[k+2]=p[2]+_side.z;
+    webPos[k+3]=p[0]-_side.x; webPos[k+4]=p[1]-_side.y; webPos[k+5]=p[2]-_side.z;
+  }
+  webGeo.attributes.position.needsUpdate=true;
+  webGeo.computeBoundingSphere();
+  webMesh.material.opacity=0.95*webState.fade;
   webMesh.visible=true;
-  if(spark){ spark.visible=true; spark.position.copy(player.rope.anchor); const p=1+Math.sin(clock.elapsedTime*18)*0.25; spark.scale.setScalar(p); }
-  hero.handWorld(_hw);
-  const a=player.rope.anchor;
-  const dir=a.clone().sub(_hw);
-  const len=dir.length();
-  webMesh.position.copy(_hw);
-  webMesh.quaternion.setFromUnitVectors(UP,dir.normalize());
-  webMesh.scale.set(1,len,1);
+  if(webSplat){
+    webSplat.visible=true;
+    webSplat.position.copy(end);
+    webSplat.lookAt(camera.position);
+    const sc=1.0+0.10*Math.sin(clock.elapsedTime*14);
+    webSplat.scale.setScalar(sc*(0.6+0.4*Math.min(1,webState.t*3)));
+    webSplatMat.opacity=0.95*webState.fade*Math.min(1,webState.t*4);
+  }
 }
 
 // ===== غبار و اهتزاز =====
@@ -240,7 +314,7 @@ function loop(){
     if(landPose>0){ mode='land'; landPose-=dt; }
     else if(mantlePose>0){ mode='mantle'; mantlePose-=dt; }
     hero.update(dt,player.speed,mode,{vy:vv.y,dive:clampN((Math.abs(vv.y)+hspd*0.35)/26,0,1),spd:spd3});
-    updateWebLine();
+    updateWebLine(dt);
     A.setWind(player.vel.length(),player.pos.y);
     updateHUD();
   } else if(hero){
@@ -349,7 +423,7 @@ function wirePlayer(){
     landPose=0.55;
     if(impact>16) doFlash(0.18);
   };
-  player.events.onAttach=()=>{ A.thwip(); setTimeout(()=>A.attachTick(),60); };
+  player.events.onAttach=()=>{ webState.t=0; webState.fade=1; webState.on=true; A.thwip(); setTimeout(()=>A.attachTick(),60); };
   player.events.onDetach=(sp)=>{ A.releaseWhoosh(sp); };
   player.events.onStep=()=>{ A.step('roof'); };
   player.events.onWall=()=>{ A.attachTick(); };
