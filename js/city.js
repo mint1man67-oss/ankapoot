@@ -65,7 +65,13 @@ const SIGNS=[
 ];
 
 export function buildCity(scene, opts={}){
-  const R=opts.radius||6; // عدد البلوكات في كل اتجاه
+  const R=opts.radius||6;
+  const DETAIL=opts.detail!==false;
+  const PEDS=opts.peds!==false;
+  const NCARS=opts.cars===undefined?44:opts.cars;
+  const NSIGNS=opts.signs===undefined?26:opts.signs;
+  const DISTANT=opts.distant!==false;
+  const FOGON=opts.fog!==false; // عدد البلوكات في كل اتجاه
   const buildings=[];      // {x,z,w,d,h,top}
   const group=new THREE.Group(); scene.add(group);
 
@@ -174,23 +180,31 @@ export function buildCity(scene, opts={}){
       m.rotation.y=side>0?0:Math.PI;
     }
     group.add(m); signMeshes.push(m);
-    if(signMeshes.length>=26) break;
+    if(signMeshes.length>=NSIGNS) break;
   }
 
-  // ===== أعمدة النور + برك نور على الأسفلت =====
-  const poleGeo=new THREE.CylinderGeometry(0.09,0.12,6.5,6);
-  const headGeo=new THREE.BoxGeometry(0.9,0.18,0.35);
-  const poolGeo=new THREE.CircleGeometry(3.2,14);
-  const poleMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.8});
-  const headMat=new THREE.MeshBasicMaterial({color:0xffc98a});
-  const poolMat=new THREE.MeshBasicMaterial({color:0xffb478,transparent:true,opacity:0.4,blending:THREE.AdditiveBlending,depthWrite:false});
-  const poles=[],heads=[],pools=[];
+  // ===== أعمدة النور + برك نور (instanced) =====
+  const lampPos=[];
   for(let bx=-R;bx<=R;bx++)for(let bz=-R;bz<=R;bz++){
-    const x=bx*CELL+BLOCK/2+1.4, z=bz*CELL+rand(-BLOCK/2,BLOCK/2);
-    const p=new THREE.Mesh(poleGeo,poleMat); p.position.set(x,3.25,z); group.add(p);
-    const hd=new THREE.Mesh(headGeo,headMat); hd.position.set(x-0.5,6.5,z); group.add(hd);
-    const pl=new THREE.Mesh(poolGeo,poolMat); pl.rotation.x=-Math.PI/2; pl.position.set(x-0.8,0.06,z); group.add(pl);
+    lampPos.push([bx*CELL+BLOCK/2+1.4, bz*CELL+rand(-BLOCK/2,BLOCK/2)]);
+    if(DETAIL) lampPos.push([bx*CELL-BLOCK/2-1.4, bz*CELL+rand(-BLOCK/2,BLOCK/2)]);
   }
+  const NL=lampPos.length;
+  const poleM=new THREE.InstancedMesh(new THREE.CylinderGeometry(0.09,0.12,6.5,5),
+    new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.85}),NL);
+  const headM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.9,0.18,0.35),
+    new THREE.MeshBasicMaterial({color:0xffc98a}),NL);
+  const poolM=new THREE.InstancedMesh(new THREE.PlaneGeometry(5.2,9),
+    new THREE.MeshBasicMaterial({color:0xffb478,transparent:true,opacity:0.34,blending:THREE.AdditiveBlending,depthWrite:false}),NL);
+  const d3=new THREE.Object3D();
+  for(let i=0;i<NL;i++){
+    const [x,z]=lampPos[i];
+    d3.position.set(x,3.25,z); d3.rotation.set(0,0,0); d3.scale.setScalar(1); d3.updateMatrix(); poleM.setMatrixAt(i,d3.matrix);
+    d3.position.set(x-0.5,6.5,z); d3.updateMatrix(); headM.setMatrixAt(i,d3.matrix);
+    d3.position.set(x-0.9,0.07,z); d3.rotation.set(-Math.PI/2,0,0); d3.updateMatrix(); poolM.setMatrixAt(i,d3.matrix);
+    d3.rotation.set(0,0,0);
+  }
+  group.add(poleM,headM,poolM);
 
   // ===== محلات في الدور الأرضي =====
   const shopGeo=new THREE.PlaneGeometry(3.2,2.4);
@@ -222,7 +236,6 @@ export function buildCity(scene, opts={}){
   const carGeo=new THREE.BoxGeometry(1.85,1.05,4.1);
   const cabGeo=new THREE.BoxGeometry(1.6,0.62,1.9);
   const carMat=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.45,metalness:.3,vertexColors:false});
-  const NCARS=44;
   const cars=new THREE.InstancedMesh(carGeo,carMat,NCARS);
   const cabs=new THREE.InstancedMesh(cabGeo,new THREE.MeshStandardMaterial({color:0x223047,roughness:.3,metalness:.2}),NCARS);
   cars.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(NCARS*3),3);
@@ -239,7 +252,7 @@ export function buildCity(scene, opts={}){
   group.add(cars,cabs);
 
   const pedGeo=new THREE.CapsuleGeometry(0.22,0.85,3,7);
-  const NPED=90;
+  const NPED=PEDS?90:0;
   const peds=new THREE.InstancedMesh(pedGeo,new THREE.MeshStandardMaterial({color:0x9a8f84,roughness:.9}),NPED);
   const pedData=[];
   for(let i=0;i<NPED;i++){
@@ -248,31 +261,33 @@ export function buildCity(scene, opts={}){
   }
   group.add(peds);
 
-  // ===== مآذن بعيدة =====
-  const minaretMat=new THREE.MeshStandardMaterial({color:0x3a4450,roughness:.9,emissive:0x0a1a12,emissiveIntensity:.6});
-  for(let i=0;i<7;i++){
+  // ===== مآذن بعيدة (مدمجة) =====
+  const minGeos=[];
+  for(let i=0;i<(DISTANT?7:3);i++){
     const a=rand(0,6.28), dist=rand(CELL*(R+2),CELL*(R+4));
     const x=Math.cos(a)*dist, z=Math.sin(a)*dist;
-    const g=new THREE.Group();
-    const base=new THREE.Mesh(new THREE.CylinderGeometry(1.6,2.2,26,8),minaretMat); base.position.y=13; g.add(base);
-    const balc=new THREE.Mesh(new THREE.CylinderGeometry(2.6,2.6,1.0,10),minaretMat); balc.position.y=27; g.add(balc);
-    const top=new THREE.Mesh(new THREE.ConeGeometry(1.5,7,8),minaretMat); top.position.y=31; g.add(top);
-    const glow=new THREE.Mesh(new THREE.SphereGeometry(0.35,8,6),new THREE.MeshBasicMaterial({color:0x7dffc0}));
-    glow.position.y=28.4; g.add(glow);
-    g.position.set(x,0,z); group.add(g);
+    const g1=new THREE.CylinderGeometry(1.6,2.2,26,8); g1.translate(x,13,z); minGeos.push(g1);
+    const g2=new THREE.CylinderGeometry(2.6,2.6,1.0,10); g2.translate(x,27,z); minGeos.push(g2);
+    const g3=new THREE.ConeGeometry(1.5,7,8); g3.translate(x,31,z); minGeos.push(g3);
+  }
+  if(minGeos.length){
+    const mm=new THREE.Mesh(mergeGeometries(minGeos,false), new THREE.MeshStandardMaterial({color:0x3a4450,roughness:.9,emissive:0x0a1a12,emissiveIntensity:.6}));
+    group.add(mm);
   }
 
   // ===== أبراج بعيدة (سيلويت) =====
   const farGeos=[];
-  for(let i=0;i<70;i++){
+  for(let i=0;i<(DISTANT?70:0);i++){
     const a=rand(0,6.28), dist=rand(CELL*(R+3),CELL*(R+6));
     const w=rand(12,30), h=rand(30,90);
     const g=new THREE.BoxGeometry(w,h,w*0.8);
     g.translate(Math.cos(a)*dist,h/2,Math.sin(a)*dist);
     farGeos.push(g);
   }
-  const far=new THREE.Mesh(mergeGeometries(farGeos,false), new THREE.MeshStandardMaterial({color:0x151b26,roughness:1,emissive:0x05070c}));
-  group.add(far);
+  if(farGeos.length){
+    const far=new THREE.Mesh(mergeGeometries(farGeos,false), new THREE.MeshStandardMaterial({color:0x151b26,roughness:1,emissive:0x05070c}));
+    group.add(far);
+  }
 
   // ===== السماء =====
   const skyGeo=new THREE.SphereGeometry(CELL*(R+9),24,16);
@@ -296,7 +311,7 @@ export function buildCity(scene, opts={}){
       }`
   });
   const sky=new THREE.Mesh(skyGeo,skyMat); scene.add(sky);
-  scene.fog=new THREE.FogExp2(0x111a28,0.0072);
+  scene.fog=FOGON?new THREE.FogExp2(0x111a28,0.0072):null;
 
   // ===== إضاءة =====
   const hemi=new THREE.HemisphereLight(0x2b3d58,0x1a1210,0.34); scene.add(hemi);
@@ -338,7 +353,7 @@ export function buildCity(scene, opts={}){
     }
     cars.instanceMatrix.needsUpdate=true; cabs.instanceMatrix.needsUpdate=true;
     // ناس
-    for(let i=0;i<NPED;i++){
+    for(let i=0;i<NPED&&PEDS;i++){
       const p=pedData[i];
       p.a+=Math.sin(t*0.4+p.p)*0.02;
       p.x+=Math.cos(p.a)*p.s*dt; p.z+=Math.sin(p.a)*p.s*dt;
