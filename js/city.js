@@ -79,6 +79,36 @@ function signTexture(text, color, bg){
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
 }
 
+function signAtlas(){
+  const CW=256, CH=128, COLS=4, ROWS=4;
+  const c=document.createElement('canvas'); c.width=CW*COLS; c.height=CH*ROWS;
+  const g=c.getContext('2d');
+  const cells=[];
+  for(let i=0;i<COLS*ROWS;i++){
+    const [txt,col,bg]=SIGNS[i%SIGNS.length];
+    const cx=(i%COLS)*CW, cy=Math.floor(i/COLS)*CH;
+    g.fillStyle=bg; g.fillRect(cx,cy,CW,CH);
+    g.strokeStyle=col; g.lineWidth=4; g.strokeRect(cx+3,cy+3,CW-6,CH-6);
+    g.font='bold 44px Tahoma, Arial'; g.textAlign='center'; g.textBaseline='middle';
+    g.shadowColor=col; g.shadowBlur=18; g.fillStyle=col;
+    g.fillText(txt, cx+CW/2, cy+CH/2+2);
+    cells.push({u0:(cx+5)/c.width, u1:(cx+CW-5)/c.width, v0:1-(cy+CH-5)/c.height, v1:1-(cy+5)/c.height});
+  }
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
+  return {tex:t, cells};
+}
+
+function latticeTexture(){
+  const S=256,c=document.createElement('canvas'); c.width=c.height=S;
+  const g=c.getContext('2d');
+  g.clearRect(0,0,S,S);
+  g.strokeStyle='#e9e3d6'; g.lineWidth=7;
+  for(let i=-S;i<S*2;i+=22){ g.beginPath(); g.moveTo(i,0); g.lineTo(i+S,S); g.stroke(); g.beginPath(); g.moveTo(i,S); g.lineTo(i+S,0); g.stroke(); }
+  g.strokeStyle='#cfc7b6'; g.lineWidth=10;
+  for(let y=0;y<=S;y+=64){ g.beginPath(); g.moveTo(0,y); g.lineTo(S,y); g.stroke(); }
+  const t=new THREE.CanvasTexture(c); t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(3,10); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
 const SIGNS=[
   ['كشري التحرير','#ff5a3c','rgba(30,4,0,.86)'],
   ['كافيه النيل','#5cf2c0','rgba(0,20,16,.86)'],
@@ -97,7 +127,7 @@ export function buildCity(scene, opts={}){
   const DETAIL=opts.detail!==false;
   const PEDS=opts.peds!==false;
   const NCARS=opts.cars===undefined?44:opts.cars;
-  const NSIGNS=opts.signs===undefined?26:opts.signs;
+  const NSIGNS=opts.signs===undefined?70:opts.signs;
   const DISTANT=opts.distant!==false;
   const FOGON=opts.fog!==false; // عدد البلوكات في كل اتجاه
   const buildings=[]; const extras=[];      // {x,z,w,d,h,top}
@@ -292,7 +322,7 @@ export function buildCity(scene, opts={}){
       dummy.position.set(b.x+rand(-b.w/2+0.9,b.w/2-0.9),top+0.02,b.z+rand(-b.d/2+0.9,b.d/2-0.9));
       dummy.rotation.set(0,rand(0,3),0); dummy.updateMatrix(); acs.setMatrixAt(ai++,dummy.matrix);
     }
-    if(Math.random()<0.5){
+    if(Math.random()<0.78){
       // الدش بعيد عن الخزان عشان ميتداخلوش
       let dx2=0,dz2=0,tries=0;
       const mx=Math.max(1.2,b.w/3-0.7), mz=Math.max(1.2,b.d/3-0.7);
@@ -315,29 +345,83 @@ export function buildCity(scene, opts={}){
     group.add(pm);
   }
 
-  // ===== اللافتات النيون =====
-  const signMeshes=[];
-  const chosen=[];
-  for(let i=0;i<SIGNS.length;i++) chosen.push(SIGNS[i]);
-  let si=0;
+  // ===== اللافتات النيون (مدمجة في mesh واحد) =====
+  const signGroup=new THREE.Group(); group.add(signGroup);
+  const {tex:signTex, cells:signCells}=signAtlas();
+  const signGeos=[]; let sn=0;
   for(const b of buildings){
-    if(Math.random()>0.28) continue;
-    const [txt,col,bg]=chosen[si%chosen.length]; si++;
-    const tex=signTexture(txt,col,bg);
-    const w=rand(4.5,7.5), h=w*160/512;
-    const side=Math.random()>0.5?1:-1;
-    const mat=new THREE.MeshBasicMaterial({map:tex,transparent:false,side:THREE.DoubleSide});
-    const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
+    if(sn>=NSIGNS) break;
+    if(Math.random()>0.5) continue;
+    const cell=signCells[sn%signCells.length];
+    const w=rand(4.5,8.5), h=w*0.5;
+    const g=new THREE.PlaneGeometry(w,h);
+    const uv=g.attributes.uv;
+    for(let i=0;i<uv.count;i++) uv.setXY(i, cell.u0+(cell.u1-cell.u0)*uv.getX(i), cell.v0+(cell.v1-cell.v0)*uv.getY(i));
     const y=rand(4,Math.max(6,b.h-5));
+    const side=Math.random()>0.5?1:-1;
     if(Math.random()>0.5){
-      m.position.set(b.x+side*(b.w/2+0.12), y, b.z+rand(-b.d/3,b.d/3));
-      m.rotation.y=side>0?Math.PI/2:-Math.PI/2;
+      g.rotateY(side>0?Math.PI/2:-Math.PI/2);
+      g.translate(b.x+side*(b.w/2+0.15), y, b.z+rand(-b.d/3,b.d/3));
     } else {
-      m.position.set(b.x+rand(-b.w/3,b.w/3), y, b.z+side*(b.d/2+0.12));
-      m.rotation.y=side>0?0:Math.PI;
+      g.rotateY(side>0?0:Math.PI);
+      g.translate(b.x+rand(-b.w/3,b.w/3), y, b.z+side*(b.d/2+0.15));
     }
-    group.add(m); signMeshes.push(m);
-    if(signMeshes.length>=NSIGNS) break;
+    signGeos.push(g); sn++;
+  }
+  if(signGeos.length){
+    const sm=new THREE.Mesh(mergeGeometries(signGeos,false), new THREE.MeshBasicMaterial({map:signTex,side:THREE.DoubleSide}));
+    sm.frustumCulled=true; signGroup.add(sm);
+  }
+
+  // ===== مساجد: قباب و مآذن فوق السطوح =====
+  const mosqueCands=buildings.filter(b=>b.h>=10&&b.h<=48&&b.w>10&&b.d>10);
+  const nMosques=Math.min(20, Math.max(6, Math.floor(mosqueCands.length*0.13)));
+  const stoneGeos=[];
+  for(let i=0;i<nMosques;i++){
+    const b=mosqueCands[(Math.random()*mosqueCands.length)|0];
+    if(!b||b.__mosque) continue; b.__mosque=true;
+    const r=Math.min(3.4, Math.min(b.w,b.d)*0.3);
+    const top=b.h;
+    const drum=new THREE.CylinderGeometry(r*0.92,r*0.96,0.9,14); drum.translate(b.x,top+0.45,b.z); stoneGeos.push(drum);
+    const dome=new THREE.SphereGeometry(r,14,10,0,Math.PI*2,0,Math.PI/2); dome.translate(b.x,top+0.9,b.z); stoneGeos.push(dome);
+    const fin=new THREE.ConeGeometry(0.22,1.1,8); fin.translate(b.x,top+0.9+r+0.5,b.z); stoneGeos.push(fin);
+    const nM=Math.random()>0.5?2:1;
+    for(let k=0;k<nM;k++){
+      const mx=b.x+(k===0?-1:1)*(b.w/2-1.0), mz=b.z+(Math.random()>0.5?1:-1)*(b.d/2-1.0);
+      const hh=rand(9,16);
+      const shaft=new THREE.CylinderGeometry(0.55,0.72,hh,10); shaft.translate(mx,top+hh/2,mz); stoneGeos.push(shaft);
+      const balc=new THREE.CylinderGeometry(1.0,1.0,0.35,12); balc.translate(mx,top+hh-0.7,mz); stoneGeos.push(balc);
+      const cap=new THREE.ConeGeometry(0.72,1.9,10); cap.translate(mx,top+hh+0.9,mz); stoneGeos.push(cap);
+    }
+  }
+  if(stoneGeos.length){
+    const sm2=new THREE.Mesh(mergeGeometries(stoneGeos,false),
+      new THREE.MeshStandardMaterial({color:0xcdc6b6,roughness:.85,metalness:.05,emissive:0x2a2620,emissiveIntensity:.35}));
+    sm2.frustumCulled=true; group.add(sm2);
+  }
+
+  // ===== برج القاهرة (معلم باين من بعيد) =====
+  {
+    const TX=165, TZ=-165;
+    const parts=[];
+    const plinth=new THREE.CylinderGeometry(17,19,7,20); plinth.translate(TX,3.5,TZ); parts.push(plinth);
+    const shaft=new THREE.CylinderGeometry(9,13,108,20,1,true); shaft.translate(TX,7+54,TZ); parts.push(shaft);
+    const crown=new THREE.CylinderGeometry(21,9,11,20); crown.translate(TX,7+108+5.5,TZ); parts.push(crown);
+    const up=new THREE.CylinderGeometry(6.5,8,14,16); up.translate(TX,7+108+11+7,TZ); parts.push(up);
+    const spire=new THREE.ConeGeometry(3.2,14,12); spire.translate(TX,7+108+11+14+7,TZ); parts.push(spire);
+    const towerMat=new THREE.MeshStandardMaterial({
+      map:latticeTexture(), alphaTest:0.35, side:THREE.DoubleSide,
+      color:0xd9d3c6, roughness:.8, metalness:.1, emissive:0x4a463c, emissiveIntensity:.55
+    });
+    const tower=new THREE.Mesh(mergeGeometries(parts,false),towerMat);
+    tower.frustumCulled=true; group.add(tower);
+    // شبكة نور على التاج + ضوء أحمر في القمة
+    const ring=new THREE.Mesh(new THREE.CylinderGeometry(21.4,21.4,1.2,24),
+      new THREE.MeshBasicMaterial({color:0xffd9a0}));
+    ring.position.set(TX,7+108+5.5,TZ); group.add(ring);
+    const beacon=new THREE.Mesh(new THREE.SphereGeometry(1.1,8,6), new THREE.MeshBasicMaterial({color:0xff2a2a}));
+    beacon.position.set(TX,7+108+11+14+15,TZ); group.add(beacon);
+    window.__towerPos={x:TX,z:TZ};
   }
 
   // ===== أرصفة =====
@@ -612,15 +696,11 @@ export function buildCity(scene, opts={}){
     peds.instanceMatrix.needsUpdate=true;
   }
 
-  const signGroup=new THREE.Group();
-  signMeshes.forEach(m=>{ group.remove(m); signGroup.add(m); });
-  group.add(signGroup);
   function setQuality(q){
     const low=q==='low';
     peds.visible=!low;
     cars.count=low?Math.min(14,NCARS):NCARS;
     cabs.count=low?Math.min(14,NCARS):NCARS;
-    signGroup.visible=!low;
     poolM.visible=!low;
     scene.fog=low?null:new THREE.FogExp2(0x111a28,0.0072);
   }
