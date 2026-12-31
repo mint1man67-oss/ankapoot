@@ -241,6 +241,7 @@ function loop(){
   camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);
   camera.updateProjectionMatrix();
 
+  updateObjectiveMarker();
   renderer.render(scene,camera);
 
   fpsAcc+=dt; fpsN++;
@@ -254,20 +255,43 @@ function loop(){
   }
 }
 
+
+// ===== علامة الهدف على الشاشة: سهم + المسافة =====
+const objEl=document.getElementById('objMarker'), objArrow=document.getElementById('objArrow'), objDist=document.getElementById('objDist');
+const _objV=new THREE.Vector3();
+function updateObjectiveMarker(){
+  const st=window.__game&&window.__game.story;
+  const tg=st&&st.target;
+  if(!objEl) return;
+  if(!tg||!running||paused){ objEl.style.display='none'; return; }
+  objEl.style.display='block';
+  const d=player.pos.distanceTo(tg);
+  objDist.textContent=Math.round(d)+' م';
+  _objV.copy(tg).project(camera);
+  const W=window.innerWidth, H=window.innerHeight;
+  const behind=_objV.z>1;
+  let x=(_objV.x*0.5+0.5)*W, y=(-_objV.y*0.5+0.5)*H;
+  const off=behind||x<70||x>W-70||y<80||y>H-100;
+  if(off){
+    let dx=x-W/2, dy=y-H/2;
+    if(behind){ dx=-dx; dy=-dy; }
+    if(Math.abs(dx)+Math.abs(dy)<1){ dx=0; dy=1; }
+    const rx=W/2-80, ry=H/2-110;
+    const ang=Math.atan2(dy,dx);
+    const k=1/Math.max(Math.abs(Math.cos(ang))/rx, Math.abs(Math.sin(ang))/ry);
+    x=W/2+Math.cos(ang)*k; y=H/2+Math.sin(ang)*k;
+    objArrow.style.transform='rotate('+(ang*180/Math.PI+90)+'deg)';
+    objArrow.style.opacity='1';
+  } else {
+    objArrow.style.transform='rotate(0deg)';
+    objArrow.style.opacity='0.35';
+  }
+  objEl.style.left=x+'px'; objEl.style.top=y+'px';
+}
+
 function updateHUD(){
   el('speedVal').textContent=Math.round(player.vel.length()*3.6);
   el('altVal').textContent=Math.round(player.pos.y);
-  const tg=story.target;
-  const arrow=el('arrow'), distEl=el('dist');
-  if(tg){
-    arrow.style.display='block'; distEl.style.display='block';
-    const dx=tg.x-player.pos.x, dz=tg.z-player.pos.z;
-    const ang=Math.atan2(dx,dz)-player.heading;
-    arrow.style.transform=`translate(-50%,-100%) rotate(${-ang*180/Math.PI}deg) translateY(-46px)`;
-    arrow.style.transformOrigin='50% 100%';
-    const d=Math.hypot(dx,dz, tg.y-player.pos.y);
-    distEl.textContent=Math.round(d)+' م';
-  } else { arrow.style.display='none'; distEl.style.display='none'; }
 }
 
 // أحداث اللاعب
