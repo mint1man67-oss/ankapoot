@@ -245,7 +245,24 @@ export function buildCity(scene, opts={}){
 
   // ===== محلات في الدور الأرضي =====
   const shopGeo=new THREE.PlaneGeometry(4.2,3.0);
-  const shopMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.95,side:THREE.DoubleSide});
+  const shopTex=(()=>{
+    const W=128,H=96,c2=document.createElement('canvas'); c2.width=W; c2.height=H;
+    const g2=c2.getContext('2d');
+    const grd2=g2.createLinearGradient(0,0,0,H);
+    grd2.addColorStop(0,'rgba(255,240,205,1)'); grd2.addColorStop(0.6,'rgba(255,215,160,0.95)'); grd2.addColorStop(1,'rgba(180,140,95,0.9)');
+    g2.fillStyle=grd2; g2.fillRect(0,0,W,H);
+    // باب
+    g2.fillStyle='rgba(30,22,16,.85)'; g2.fillRect(W*0.62,H*0.35,W*0.22,H*0.65);
+    // شباك و رفوف
+    g2.fillStyle='rgba(40,28,20,.55)';
+    for(let i=0;i<3;i++) g2.fillRect(W*0.08,H*(0.45+i*0.16),W*0.42,H*0.06);
+    // لافتة فوق
+    g2.fillStyle='rgba(20,16,12,.9)'; g2.fillRect(0,0,W,H*0.22);
+    g2.fillStyle='rgba(255,220,150,.95)';
+    for(let i=0;i<5;i++) g2.fillRect(W*(0.08+i*0.17),H*0.07,W*0.1,H*0.08);
+    const t2=new THREE.CanvasTexture(c2); t2.colorSpace=THREE.SRGBColorSpace; return t2;
+  })();
+  const shopMat=new THREE.MeshBasicMaterial({map:shopTex,vertexColors:true,transparent:false,side:THREE.DoubleSide});
   const shopColors=[0xffcf9a,0xfff0c0,0xa8e8ff,0xffb0d0,0x9dffc0,0xffd166];
   const shopList=[];
   for(const b of buildings){
