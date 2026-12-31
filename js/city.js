@@ -208,14 +208,14 @@ export function buildCity(scene, opts={}){
   ],false);
   // طبق دش على عمود
   const dishGeo=mergeGeometries([
-    new THREE.CylinderGeometry(0.09,0.11,0.55,8).translate(0,0.27,0),
-    new THREE.ConeGeometry(0.55,0.22,16,1,true).rotateX(-0.55).translate(0,0.62,0),
-    new THREE.SphereGeometry(0.06,8,6).translate(0,0.66,0.18)
+    new THREE.CylinderGeometry(0.1,0.13,0.6,8).translate(0,0.3,0),
+    new THREE.ConeGeometry(0.72,0.3,16,1,true).rotateX(-0.95).translate(0,0.72,0),
+    new THREE.CylinderGeometry(0.02,0.02,0.5,5).rotateX(-0.95).translate(0,0.72,0.28)
   ],false);
   const parGeo=new THREE.BoxGeometry(1,0.7,0.25);
   const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0x8d979e,roughness:.34,metalness:.55,emissive:0x2e363d,emissiveIntensity:0.5}),buildings.length);
   const acs=new THREE.InstancedMesh(acGeo,new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:.55,metalness:.15,emissive:0x262d33,emissiveIntensity:0.6}),buildings.length*2);
-  const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0xe6ebef,roughness:.4,metalness:.2,side:THREE.DoubleSide,emissive:0x55606a,emissiveIntensity:1.0}),buildings.length);
+  const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0xe6ebef,roughness:.4,metalness:.2,side:THREE.DoubleSide,emissive:0x6a757f,emissiveIntensity:1.0}),buildings.length);
   // فتحة سلم + ماسورة + حبل غسيل
   const pd=new THREE.Object3D();
   const hatchGeo=new THREE.BoxGeometry(1.3,0.55,1.3);
@@ -292,7 +292,8 @@ export function buildCity(scene, opts={}){
     if(Math.random()<0.5){
       // الدش بعيد عن الخزان عشان ميتداخلوش
       let dx2=0,dz2=0,tries=0;
-      do{ dx2=b.x+rand(-b.w/3,b.w/3); dz2=b.z+rand(-b.d/3,b.d/3); tries++; }
+      const mx=Math.max(1.2,b.w/3-0.7), mz=Math.max(1.2,b.d/3-0.7);
+      do{ dx2=b.x+rand(-mx,mx); dz2=b.z+rand(-mz,mz); tries++; }
       while(Math.hypot(dx2-tx,dz2-tz)<1.7 && tries<8);
       dummy.position.set(dx2,top+0.02,dz2);
       dummy.rotation.set(0,rand(0,3),0); dummy.updateMatrix(); dishes.setMatrixAt(di++,dummy.matrix);
