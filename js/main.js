@@ -29,8 +29,8 @@ function detectQuality(){
 }
 function cityOpts(q){
   return q==='low'
-    ? {radius:5, detail:false, peds:true, cars:16, signs:10, distant:false, fog:false}
-    : {radius:6, detail:true, peds:true, cars:40, signs:22, distant:true, fog:true};
+    ? {radius:5, detail:false, peds:true, cars:24, signs:10, distant:false, fog:false}
+    : {radius:6, detail:true, peds:true, cars:70, signs:22, distant:true, fog:true};
 }
 function disposeGroup(g){
   g.traverse(o=>{
@@ -49,7 +49,7 @@ function boot(){
   loadBar.style.width='18%'; loadTxt.textContent='بتبني الشوارع…';
   setTimeout(()=>{
     quality=detectQuality();
-    city=buildCity(scene, {radius:6, detail:true, peds:true, cars:40, signs:22, distant:true, fog:true});
+    city=buildCity(scene, {radius:6, detail:true, peds:true, cars:70, signs:22, distant:true, fog:true});
     renderer.setPixelRatio(quality==='low'?0.85:1);
     if(quality==='low'&&city.setQuality) city.setQuality('low');
     loadBar.style.width='58%'; loadTxt.textContent='بتركّب المباني…';
