@@ -176,6 +176,9 @@ let fpsAcc=0, fpsN=0, fpsShown=0, lowFpsCount=0;
 const camPos=new THREE.Vector3(0,40,0);
 const tmpV=new THREE.Vector3();
 let landPose=0;
+let mantlePose=0;
+let prevHeading=0, prevMode='air';
+let pitchSmooth=0, rollSmooth=0;
 
 function loop(){
   requestAnimationFrame(loop);
@@ -186,19 +189,57 @@ function loop(){
     player.update(dt,input);
     story.update(dt);
     hero.group.position.copy(player.pos);
+    hero.group.rotation.order='YXZ';
     // في الهوا: الجسم بيتلف ناحية الكاميرا (٣/٤) عشان الوش و الصدر يبانوا زي سبايدر مان
     let bodyYaw=player.heading;
     if(player.mode==='swing') bodyYaw=player.heading+Math.PI-0.55;
     else if(player.mode==='air'&&player.pos.y>2.5) bodyYaw=player.heading+Math.PI-0.35;
-    hero.group.rotation.y=bodyYaw;
-    hero.group.rotation.z=player.mode==='swing'?Math.sin(t*3.0)*0.06:0;
+
+    // ===== فيزيا الوضعية: ميل مع السرعة (pitch + roll) =====
+    const vv=player.vel, hspd=Math.hypot(vv.x,vv.z), spd3=vv.length();
+    let dHead=player.heading-prevHeading;
+    while(dHead>Math.PI) dHead-=Math.PI*2;
+    while(dHead<-Math.PI) dHead+=Math.PI*2;
+    const turnRate=dt>0.0001?dHead/dt:0;
+    prevHeading=player.heading;
+    const clampN=(x,a,b)=>Math.max(a,Math.min(b,x));
+    let pitch=0, roll=0;
+    if(player.mode==='swing'){
+      // بندول: طالع → مايل لقدام، نازل → مايل لورا، مع رجة خفيفة في القمة
+      pitch=clampN(vv.y*0.050+hspd*0.013,-0.85,0.85);
+      roll=clampN(-turnRate*0.32,-0.55,0.55)+Math.sin(t*2.4)*0.05;
+    } else if(player.mode==='air'&&player.pos.y>1.2){
+      // سقوط حر: غطسة (الجسم أفقي) كل ما السرعة تزيد
+      const dive=clampN((Math.abs(vv.y)+hspd*0.35)/26,0,1);
+      pitch=0.28+0.58*dive;
+      roll=clampN(-turnRate*0.22,-0.35,0.35);
+    } else if(player.mode==='wall'){
+      pitch=-0.05; roll=0;
+    } else {
+      pitch=clampN(hspd*0.012,0,0.20);
+      roll=clampN(-turnRate*0.18,-0.28,0.28);
+    }
+    const ks=1-Math.exp(-9*dt);
+    pitchSmooth+=(pitch-pitchSmooth)*ks;
+    rollSmooth+=(roll-rollSmooth)*ks;
+    hero.group.rotation.set(pitchSmooth,bodyYaw,rollSmooth);
+    // اللف حوالين الوسط مش حوالين الرجلين
+    const hipY=1.0;
+    hero.group.position.copy(player.pos);
+    hero.group.position.y+=hipY;
+    hero.group.position.sub(tmpV.set(0,hipY,0).applyEuler(hero.group.rotation));
+
+    if(prevMode==='wall'&&player.mode!=='wall'&&player.pos.y>4) mantlePose=0.55;
+    prevMode=player.mode;
+
     let mode='idle';
     if(player.mode==='swing') mode='swing';
     else if(player.mode==='wall') mode='crawl';
     else if(player.mode==='air') mode='air';
     else if(player.speed>1.6) mode='run';
     if(landPose>0){ mode='land'; landPose-=dt; }
-    hero.update(dt,player.speed,mode);
+    else if(mantlePose>0){ mode='mantle'; mantlePose-=dt; }
+    hero.update(dt,player.speed,mode,{vy:vv.y,dive:clampN((Math.abs(vv.y)+hspd*0.35)/26,0,1),spd:spd3});
     updateWebLine();
     A.setWind(player.vel.length(),player.pos.y);
     updateHUD();
@@ -305,7 +346,7 @@ function wirePlayer(){
     shake=Math.min(0.55,impact*0.02);
     spawnDust(player.pos.x,player.pos.y,player.pos.z,26,Math.min(9,impact*0.5));
     A.thud(Math.min(18,impact));
-    landPose=0.42;
+    landPose=0.55;
     if(impact>16) doFlash(0.18);
   };
   player.events.onAttach=()=>{ A.thwip(); setTimeout(()=>A.attachTick(),60); };
@@ -355,7 +396,7 @@ export function finishGame(title,text){
 window.__finishGame=finishGame;
 window.__audio=A;
 window.__renderer=renderer;
-window.__game={get player(){return player;},get story(){return story;},get city(){return city;}};
+window.__game={get player(){return player;},get story(){return story;},get city(){return city;},get hero(){return hero;}};
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
