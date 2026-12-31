@@ -35,7 +35,7 @@ await page.evaluate((t)=>{
   },60);
 },tgt);
 let roof=false, wl=[];
-for(let i=0;i<80;i++){ await page.waitForTimeout(250);
+for(let i=0;i<170;i++){ await page.waitForTimeout(250);
   const st=await page.evaluate(()=>{const p=window.__game.player;return {m:p.mode,y:+p.pos.y.toFixed(1)};});
   if(i%6===0) wl.push(st.m[0]+st.y);
   if(st.m==='ground'&&st.y>8){ roof=true; break; } }
