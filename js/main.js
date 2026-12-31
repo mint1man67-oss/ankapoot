@@ -29,7 +29,10 @@ function boot(){
       heroLight=new THREE.PointLight(0xfff0dd,7,16,2); scene.add(heroLight);
       heroFill=new THREE.PointLight(0x9fd0ff,3.2,22,2); scene.add(heroFill);
       player=new Player(city);
-      const spawn=city.buildings.find(b=>b.h>26&&Math.abs(b.x)<70&&Math.abs(b.z)<70)||city.buildings[0];
+      // نقطة بداية: سطح متوسط الارتفاع و حواليه مباني أعلى
+      const cands=city.buildings.filter(b=>b.h>20&&b.h<30&&Math.abs(b.x)<90&&Math.abs(b.z)<90);
+      const taller=(b)=>city.buildings.filter(o=>o!==b&&o.h>b.h+4&&Math.hypot(o.x-b.x,o.z-b.z)<55).length;
+      const spawn=cands.sort((a,b)=>taller(b)-taller(a))[0]||city.buildings[0];
       player.reset(spawn.x,spawn.h+0.1,spawn.z);
       story=new Story({scene,city,player,hero,audio:A,ui:{objective:el('objective'),sub:el('sub')}});
       makeWebLine();
@@ -40,36 +43,26 @@ function boot(){
 }
 
 // ===== خيط العنكبوت =====
-let webLine=null, webGeo=null;
+let webMesh=null;
+const UP=new THREE.Vector3(0,1,0);
 function makeWebLine(){
-  webGeo=new THREE.BufferGeometry();
-  const pts=new Float32Array(16*3);
-  webGeo.setAttribute('position',new THREE.BufferAttribute(pts,3));
-  const mat=new THREE.LineBasicMaterial({color:0xdff9f2,transparent:true,opacity:0.9});
-  webLine=new THREE.Line(webGeo,mat);
-  webLine.frustumCulled=false; webLine.visible=false;
-  scene.add(webLine);
+  const geo=new THREE.CylinderGeometry(0.035,0.035,1,5,1,true);
+  geo.translate(0,0.5,0);
+  const mat=new THREE.MeshBasicMaterial({color:0xe8fff8,transparent:true,opacity:0.92});
+  webMesh=new THREE.Mesh(geo,mat); webMesh.frustumCulled=false; webMesh.visible=false;
+  scene.add(webMesh);
 }
 const _hw=new THREE.Vector3();
 function updateWebLine(){
-  if(!player.rope.active){ webLine.visible=false; return; }
-  webLine.visible=true;
+  if(!player.rope.active){ webMesh.visible=false; return; }
+  webMesh.visible=true;
   hero.handWorld(_hw);
   const a=player.rope.anchor;
-  const pos=webGeo.attributes.position;
-  const N=16;
-  const mid=_hw.clone().add(a).multiplyScalar(0.5);
-  const dist=_hw.distanceTo(a);
-  mid.y-=Math.min(3.2,dist*0.06); // ترهّل الخيط
-  for(let i=0;i<N;i++){
-    const t=i/(N-1);
-    const x=(1-t)*(1-t)*_hw.x+2*(1-t)*t*mid.x+t*t*a.x;
-    const y=(1-t)*(1-t)*_hw.y+2*(1-t)*t*mid.y+t*t*a.y;
-    const z=(1-t)*(1-t)*_hw.z+2*(1-t)*t*mid.z+t*t*a.z;
-    pos.setXYZ(i,x,y,z);
-  }
-  pos.needsUpdate=true;
-  webGeo.computeBoundingSphere();
+  const dir=a.clone().sub(_hw);
+  const len=dir.length();
+  webMesh.position.copy(_hw);
+  webMesh.quaternion.setFromUnitVectors(UP,dir.normalize());
+  webMesh.scale.set(1,len,1);
 }
 
 // ===== غبار و اهتزاز =====
