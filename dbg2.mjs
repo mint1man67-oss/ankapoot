@@ -1,0 +1,26 @@
+import { chromium } from 'playwright';
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage({viewport:{width:900,height:560}});
+const logs=[]; page.on('pageerror',e=>logs.push('[err] '+e.message));
+await page.goto('http://localhost:8139/',{waitUntil:'load'});
+await page.waitForTimeout(3000);
+if(await page.isVisible('#playBtn')) await page.click('#playBtn');
+await page.waitForTimeout(1000);
+await page.evaluate(()=>{const s=window.__game.story;s.queue.length=0;s.speaking=null;document.getElementById('sub').innerHTML='';s.startFinal();});
+await page.waitForTimeout(300);
+await page.evaluate(()=>{const g=window.__game;const t=g.story.target;g.player.pos.set(t.x,t.y+1.2,t.z);g.player.vel.set(0,0,0);});
+await page.waitForTimeout(1200);
+let a=await page.evaluate(()=>{const s=window.__game.story;return{m:s.mission,done:s.done,q:s.queue.length,sp:!!s.speaking,t:+s.timer.toFixed(1),ending:!document.getElementById('ending').classList.contains('hidden')};});
+console.log('after reach',JSON.stringify(a));
+await page.evaluate(()=>{const s=window.__game.story;s.queue.length=0;s.speaking=null;document.getElementById('sub').innerHTML='';});
+await page.waitForTimeout(2500);
+a=await page.evaluate(()=>{const s=window.__game.story;return{m:s.mission,done:s.done,q:s.queue.length,sp:!!s.speaking,t:+s.timer.toFixed(1),ending:!document.getElementById('ending').classList.contains('hidden'),hasFn:typeof window.__finishGame};});
+console.log('after skip',JSON.stringify(a), logs.slice(0,3));
+// m3 car
+await page.evaluate(()=>{window.__game.story.startM3();});
+await page.waitForTimeout(300);
+await page.evaluate(()=>{const g=window.__game;const t=g.story.target;g.player.pos.set(t.x,t.y+1.2,t.z);g.player.vel.set(0,0,0);});
+await page.waitForTimeout(600);
+const b=await page.evaluate(()=>{const g=window.__game,s=g.story;const c=s.props.car;return{m:s.mission,car:!!c,dist:c?+g.player.pos.distanceTo(c.obj.position).toFixed(1):null};});
+console.log('m3',JSON.stringify(b));
+await browser.close();
