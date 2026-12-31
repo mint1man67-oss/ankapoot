@@ -65,9 +65,9 @@ export class Hero{
 
     // الجسم: صدر رفيع لفوق، وسط أرفع
     const torso=new THREE.Mesh(new THREE.CapsuleGeometry(0.135,0.24,6,12), suitMat);
-    torso.scale.set(1.10,1,0.66); torso.position.y=0.14; this.chest.add(torso);
+    torso.scale.set(1.02,1.06,0.62); torso.position.y=0.15; this.chest.add(torso);
     const waist=new THREE.Mesh(new THREE.CapsuleGeometry(0.115,0.10,6,10), suitMat);
-    waist.scale.set(1.06,1,0.72); waist.position.y=0.02; this.spine.add(waist);
+    waist.scale.set(1.0,1,0.66); waist.position.y=0.02; this.spine.add(waist);
     // حزام
     const belt=new THREE.Mesh(new THREE.CylinderGeometry(0.148,0.148,0.05,14), darkMat);
     belt.scale.set(1.1,1,0.74); belt.position.y=-0.02; this.spine.add(belt);
@@ -77,9 +77,9 @@ export class Hero{
     emb.position.set(0,0.20,-0.102); emb.rotation.y=Math.PI; this.chest.add(emb);
 
     // الرقبة و الراس
-    part(new THREE.CylinderGeometry(0.045,0.055,0.07,10), darkMat, this.neck, 0,0.03,0);
-    const headGeo=new THREE.SphereGeometry(0.105,20,16);
-    const head=new THREE.Mesh(headGeo, suitMat); head.scale.set(1,1.08,1.02); head.position.y=0.085; this.head.add(head);
+    part(new THREE.CylinderGeometry(0.042,0.05,0.09,10), darkMat, this.neck, 0,0.035,0);
+    const headGeo=new THREE.SphereGeometry(0.097,20,16);
+    const head=new THREE.Mesh(headGeo, suitMat); head.scale.set(1,1.06,1.02); head.position.y=0.105; this.head.add(head);
     // عيون الماسك: بيضا كبيرة
     const eyeMat=new THREE.MeshStandardMaterial({color:0xf6ffff,emissive:0xbfe9ff,emissiveIntensity:.55,roughness:.25});
     const rimMat=new THREE.MeshStandardMaterial({color:0x07090f,roughness:.5});
@@ -93,14 +93,14 @@ export class Hero{
     });
 
     // الأيدي و الأرجل
-    const armGeoL=new THREE.CapsuleGeometry(0.052,0.20,5,10);
-    const foreGeoL=new THREE.CapsuleGeometry(0.045,0.18,5,10);
+    const armGeoL=new THREE.CapsuleGeometry(0.045,0.20,5,10);
+    const foreGeoL=new THREE.CapsuleGeometry(0.040,0.18,5,10);
     this.arms={};
     [-1,1].forEach(s=>{
       const key=s<0?'L':'R';
       const sh=B('shoulder'+key,this.chest,s*0.225,0.150,0);
       const up=new THREE.Mesh(armGeoL, navyMat); up.position.y=-0.12; sh.add(up);
-      const cap=new THREE.Mesh(new THREE.SphereGeometry(0.068,12,10), suitMat); cap.position.y=0.005; sh.add(cap);
+      const cap=new THREE.Mesh(new THREE.SphereGeometry(0.056,12,10), suitMat); cap.position.y=0.0; sh.add(cap);
       const el=B('elbow'+key,sh,0,-0.24,0);
       const fore=new THREE.Mesh(foreGeoL, suitMat); fore.position.y=-0.11; el.add(fore);
       const hand=B('hand'+key,el,0,-0.235,0);
@@ -108,8 +108,8 @@ export class Hero{
       this.arms[key]={sh,el,hand};
     });
 
-    const thighGeo=new THREE.CapsuleGeometry(0.072,0.24,5,10);
-    const shinGeo=new THREE.CapsuleGeometry(0.058,0.22,5,10);
+    const thighGeo=new THREE.CapsuleGeometry(0.066,0.24,5,10);
+    const shinGeo=new THREE.CapsuleGeometry(0.054,0.22,5,10);
     this.legs={};
     [-1,1].forEach(s=>{
       const key=s<0?'L':'R';
@@ -118,7 +118,7 @@ export class Hero{
       const kn=B('knee'+key,hip,0,-0.30,0);
       const sh2=new THREE.Mesh(shinGeo, suitMat); sh2.position.y=-0.14; kn.add(sh2);
       const an=B('ankle'+key,kn,0,-0.28,0);
-      const foot=new THREE.Mesh(new THREE.BoxGeometry(0.10,0.055,0.20), darkMat); foot.position.set(0,-0.03,-0.045); an.add(foot);
+      const foot=new THREE.Mesh(new THREE.BoxGeometry(0.095,0.06,0.21), suitMat); foot.position.set(0,-0.03,-0.045); an.add(foot);
       this.legs[key]={hip,kn,an};
     });
 
