@@ -194,8 +194,14 @@ export function buildCity(scene, opts={}){
     new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.85}),NL);
   const headM=new THREE.InstancedMesh(new THREE.BoxGeometry(0.9,0.18,0.35),
     new THREE.MeshBasicMaterial({color:0xffc98a}),NL);
-  const poolM=new THREE.InstancedMesh(new THREE.PlaneGeometry(5.2,9),
-    new THREE.MeshBasicMaterial({color:0xffb478,transparent:true,opacity:0.34,blending:THREE.AdditiveBlending,depthWrite:false}),NL);
+  const pc=document.createElement('canvas'); pc.width=pc.height=128;
+  const pg=pc.getContext('2d');
+  const rg=pg.createRadialGradient(64,64,4,64,64,62);
+  rg.addColorStop(0,'rgba(255,190,130,0.95)'); rg.addColorStop(0.45,'rgba(255,160,90,0.35)'); rg.addColorStop(1,'rgba(255,140,70,0)');
+  pg.fillStyle=rg; pg.fillRect(0,0,128,128);
+  const poolTex=new THREE.CanvasTexture(pc); poolTex.colorSpace=THREE.SRGBColorSpace;
+  const poolM=new THREE.InstancedMesh(new THREE.PlaneGeometry(7.5,13),
+    new THREE.MeshBasicMaterial({map:poolTex,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false}),NL);
   const d3=new THREE.Object3D();
   for(let i=0;i<NL;i++){
     const [x,z]=lampPos[i];
@@ -207,20 +213,22 @@ export function buildCity(scene, opts={}){
   group.add(poleM,headM,poolM);
 
   // ===== محلات في الدور الأرضي =====
-  const shopGeo=new THREE.PlaneGeometry(3.2,2.4);
-  const shopMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.95});
-  const shopColors=[0xffcf9a,0xfff0c0,0xa8e8ff,0xffb0d0,0x9dffc0];
+  const shopGeo=new THREE.PlaneGeometry(3.4,2.6);
+  const shopMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.95,side:THREE.DoubleSide});
+  const shopColors=[0xffcf9a,0xfff0c0,0xa8e8ff,0xffb0d0,0x9dffc0,0xffd166];
   const shopList=[];
   for(const b of buildings){
-    if(Math.random()>0.55) continue;
+    if(Math.random()>0.62) continue;
     const side=(Math.random()*4)|0;
-    const sx=[1,-1,1,-1][side], sz=[1,1,-1,-1][side];
+    const off=0.16;
     const g=shopGeo.clone();
-    const off=0.14;
-    const px=b.x+sx*(b.w/2+off)*(sz?1:0)+(sz?rand(-b.w/2+2,b.w/2-2):0);
-    const pz=b.z+sz*(b.d/2+off)*(sx?1:0)+(sx?rand(-b.d/2+2,b.d/2-2):0);
-    g.rotateY(sx>0?Math.PI/2:(sx<0?-Math.PI/2:0)+(sz>0?0:Math.PI));
-    g.translate(b.x+(sx? sx*(b.w/2+off):rand(-b.w/2+2,b.w/2-2)), 1.5, b.z+(sz? sz*(b.d/2+off):rand(-b.d/2+2,b.d/2-2)));
+    let x,z,ry;
+    if(side===0){ x=b.x+b.w/2+off; z=b.z+rand(-b.d/2+2,b.d/2-2); ry=Math.PI/2; }
+    else if(side===1){ x=b.x-b.w/2-off; z=b.z+rand(-b.d/2+2,b.d/2-2); ry=-Math.PI/2; }
+    else if(side===2){ x=b.x+rand(-b.w/2+2,b.w/2-2); z=b.z+b.d/2+off; ry=0; }
+    else { x=b.x+rand(-b.w/2+2,b.w/2-2); z=b.z-b.d/2-off; ry=Math.PI; }
+    g.rotateY(ry);
+    g.translate(x,1.45,z);
     const c=new THREE.Color(shopColors[(Math.random()*shopColors.length)|0]);
     const cnt=g.attributes.position.count; const arr=new Float32Array(cnt*3);
     for(let i=0;i<cnt;i++){arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b;}
