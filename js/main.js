@@ -30,7 +30,7 @@ function detectQuality(){
 }
 function cityOpts(q){
   return q==='low'
-    ? {radius:5, detail:false, peds:true, cars:24, signs:10, distant:false, fog:false}
+    ? {radius:5, detail:false, peds:false, cars:24, signs:12, distant:false, fog:false}
     : {radius:6, detail:true, peds:true, cars:70, signs:22, distant:true, fog:true};
 }
 function disposeGroup(g){
@@ -41,7 +41,7 @@ function disposeGroup(g){
 }
 function rebuildCity(q){
   quality=q;
-  renderer.setPixelRatio(q==='low'?0.85:1);
+  renderer.setPixelRatio(q==='low'?0.7:1);
   if(city&&city.setQuality) city.setQuality(q);
   document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===q));
 }
@@ -50,8 +50,8 @@ function boot(){
   loadBar.style.width='18%'; loadTxt.textContent='بتبني الشوارع…';
   setTimeout(()=>{
     quality=detectQuality();
-    city=buildCity(scene, {radius:6, detail:true, peds:true, cars:70, signs:22, distant:true, fog:true});
-    renderer.setPixelRatio(quality==='low'?0.85:1);
+    city=buildCity(scene, cityOpts(quality));
+    renderer.setPixelRatio(quality==='low'?0.7:1);
     if(quality==='low'&&city.setQuality) city.setQuality('low');
     loadBar.style.width='58%'; loadTxt.textContent='بتركّب المباني…';
     setTimeout(()=>{
@@ -413,7 +413,7 @@ function loop(){
     // دقة عرض متغيرة: على الأجهزة الضعيفة نقلل البكسلات لحد ما الـFPS يتحسن
     if(running&&quality==='low'&&!window.__noAuto){
       const pr=renderer.getPixelRatio();
-      if(fpsShown<22&&pr>0.56) renderer.setPixelRatio(Math.max(0.56,pr-0.12));
+      if(fpsShown<24&&pr>0.5) renderer.setPixelRatio(Math.max(0.5,pr-0.1));
       else if(fpsShown>34&&pr<0.85) renderer.setPixelRatio(Math.min(0.85,pr+0.08));
     }
   }
