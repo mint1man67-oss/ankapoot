@@ -221,18 +221,18 @@ export class Hero{
   _poseFor(mode){
     switch(mode){
       case 'swing': return {
-        RightArm:[-2.35,0.15,-0.25], RightForeArm:[-0.25,0,0],
-        LeftArm:[0.45,0,0.55], LeftForeArm:[-0.5,0,0],
-        Spine:[0.12,0,0], Spine1:[0.10,0,0], Head:[-0.18,0,0],
-        LeftUpLeg:[-0.35,0,0.06], LeftLeg:[0.75,0,0],
-        RightUpLeg:[-0.10,0,-0.06], RightLeg:[0.35,0,0]
+        RightArm:[-2.45,0.15,-0.30], RightForeArm:[-0.30,0,0],
+        LeftArm:[0.35,0,0.75], LeftForeArm:[-0.55,0,0],
+        Spine:[0.10,0,0], Spine1:[0.08,0,0], Head:[-0.12,0,0],
+        LeftUpLeg:[-0.55,0,0.34], LeftLeg:[0.95,0,0],
+        RightUpLeg:[-0.15,0,-0.34], RightLeg:[0.45,0,0]
       };
       case 'air': return {
-        RightArm:[-1.15,0,0.85], RightForeArm:[-0.6,0,0],
-        LeftArm:[-1.15,0,-0.85], LeftForeArm:[-0.6,0,0],
-        Spine:[-0.10,0,0], Head:[-0.10,0,0],
-        LeftUpLeg:[-0.45,0,0.12], LeftLeg:[0.8,0,0],
-        RightUpLeg:[-0.15,0,-0.12], RightLeg:[0.45,0,0]
+        RightArm:[-1.30,0,0.95], RightForeArm:[-0.65,0,0],
+        LeftArm:[-1.30,0,-0.95], LeftForeArm:[-0.65,0,0],
+        Spine:[-0.12,0,0], Head:[-0.05,0,0],
+        LeftUpLeg:[-0.60,0,0.28], LeftLeg:[1.0,0,0],
+        RightUpLeg:[-0.20,0,-0.28], RightLeg:[0.55,0,0]
       };
       case 'land': return {
         Spine:[0.45,0,0], Spine1:[0.20,0,0], Head:[-0.35,0,0],
