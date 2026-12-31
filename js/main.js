@@ -366,6 +366,7 @@ function loop(){
   camera.updateProjectionMatrix();
 
   updateObjectiveMarker();
+  if(window.__cam){ camera.position.set(window.__cam.x,window.__cam.y,window.__cam.z); camera.lookAt(window.__cam.lx,window.__cam.ly,window.__cam.lz); }
   renderer.render(scene,camera);
 
   fpsAcc+=dt; fpsN++;
