@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
 const page=await browser.newPage({viewport:{width:1280,height:720}});
 const logs=[]; page.on('pageerror',e=>logs.push('[err] '+e.message));
-await page.goto('http://localhost:8160/',{waitUntil:'load'});
+await page.goto('http://localhost:8161/',{waitUntil:'load'});
 await page.waitForTimeout(3500);
 await page.evaluate(()=>{window.__noAuto=true;});
 if(await page.isVisible('#playBtn')) await page.click('#playBtn');
