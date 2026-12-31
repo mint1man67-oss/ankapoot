@@ -598,7 +598,7 @@ export function buildCity(scene, opts={}){
     farGeos.push(g);
   }
   if(farGeos.length){
-    const far=new THREE.Mesh(mergeGeometries(farGeos,false), new THREE.MeshStandardMaterial({color:0x151b26,roughness:1,emissive:0x05070c}));
+    const far=new THREE.Mesh(mergeGeometries(farGeos,false), new THREE.MeshStandardMaterial({color:0x28323f,roughness:1,emissive:0x0b1220}));
     group.add(far);
   }
 
