@@ -32,6 +32,7 @@ export class Player{
     this.events={onLand:null,onAttach:null,onDetach:null,onStep:null,onWall:null};
     this.stepPhase=0;
     this.speed=0;
+    this.cool=0; this.chain=0;
   }
 
   reset(x,y,z){
@@ -51,38 +52,68 @@ export class Player{
     return best;
   }
 
-  // الخيط: شعاع للأمام و فوق، يدور على أول مبنى
+  // الخيط: مروحة أشعة، و لو مفيش، أقرب مبنى عالي قدامك
   tryAttach(){
     const fwd=new THREE.Vector3(Math.sin(this.heading),0,Math.cos(this.heading));
-    const up=new THREE.Vector3(0,0.42,0);
-    const dir=fwd.clone().add(up).normalize();
     const ox=this.pos.x, oy=this.pos.y+1.5, oz=this.pos.z;
-    let bestT=78, bestB=null;
-    const list=this.city.near(ox+fwd.x*30, oz+fwd.z*30);
+    let bestT=46, bestP=null;
     const seen=new Set();
-    const test=(arr)=>{
+    const dirs=[];
+    for(const yaw of [-0.45,-0.22,0,0.22,0.45])
+      for(const pitch of [-0.35,-0.12,0.12,0.4,0.75]){
+        const c=Math.cos(yaw), s2=Math.sin(yaw);
+        const fx=fwd.x*c-fwd.z*s2, fz=fwd.x*s2+fwd.z*c;
+        dirs.push(new THREE.Vector3(fx,Math.sin(pitch),fz).normalize());
+      }
+    const scan=(cx,cz)=>{
+      const arr=this.city.near(cx,cz);
       for(let i=0;i<arr.length;i++){
         const b=arr[i]; if(seen.has(b)) continue; seen.add(b);
-        const t=rayBox(ox,oy,oz,dir.x,dir.y,dir.z,b);
-        if(t>2 && t<bestT){ bestT=t; bestB=b; }
+        for(const dir of dirs){
+          const t=rayBox(ox,oy,oz,dir.x,dir.y,dir.z,b);
+          if(t>4&&t<bestT){ bestT=t; bestP=new THREE.Vector3(ox+dir.x*t,oy+dir.y*t,oz+dir.z*t); }
+        }
       }
     };
-    test(list);
-    // أوسع لو مفيش
-    if(!bestB){
-      for(let d=1;d<=3;d++){
-        test(this.city.near(ox+fwd.x*30*d, oz+fwd.z*30*d));
-        if(bestB) break;
+    for(let d=0;d<=2;d++) scan(ox+fwd.x*22*(d+1), oz+fwd.z*22*(d+1));
+    // لو مفيش حاجة: دور على أعلى مبنى في المخروط اللي قدامك
+    if(!bestP){
+      let bestScore=-1e9, bestB=null;
+      const cands=this.city.near(ox+fwd.x*40, oz+fwd.z*40);
+      for(const b of cands){
+        const dx=b.x-ox, dz=b.z-oz;
+        const dist=Math.hypot(dx,dz);
+        if(dist<8||dist>80) continue;
+        const dot=(dx*fwd.x+dz*fwd.z)/dist;
+        if(dot<0.35) continue;
+        const rise=b.h-this.pos.y;
+        if(rise<-14) continue;
+        const score=dot*22+Math.max(-10,Math.min(30,rise))*0.9-dist*0.25;
+        if(score>bestScore){bestScore=score;bestB=b;}
+      }
+      if(bestB){
+        const dx=bestB.x-ox, dz=bestB.z-oz, dist=Math.hypot(dx,dz)||1;
+        const faceY=Math.max(6,Math.min(bestB.h-1, this.pos.y+Math.min(20,Math.max(6,bestB.h*0.7))));
+        bestP=new THREE.Vector3(bestB.x-dx/dist*0.6, faceY, bestB.z-dz/dist*0.6);
+        bestT=dist;
       }
     }
-    if(!bestB) return false;
-    const p=new THREE.Vector3(ox+dir.x*bestT, oy+dir.y*bestT, oz+dir.z*bestT);
-    if(p.y<4) return false;
-    this.rope.active=true; this.rope.anchor.copy(p);
-    this.rope.len=Math.max(8,Math.min(78,this.pos.distanceTo(p)));
+    if(!bestP) return false;
+    this.rope.active=true; this.rope.anchor.copy(bestP);
+    this.rope.len=Math.max(10,Math.min(38,this.pos.distanceTo(bestP)));
     this.rope.taut=false;
+    const wasGround=this.mode==='ground';
     this.mode='swing';
-    if(this.events.onAttach) this.events.onAttach(p);
+    const fwd2=new THREE.Vector3(Math.sin(this.heading),0,Math.cos(this.heading));
+    if(wasGround){
+      // طلعة من السطح: اندفاع للأمام و فوق
+      this.vel.set(fwd2.x*15,9.5,fwd2.z*15);
+      this.pos.y+=0.2; this.onGround=false;
+    } else {
+      this.vel.addScaledVector(fwd2,3.5);
+      if(this.vel.length()<9) this.vel.addScaledVector(fwd2,4);
+    }
+    if(this.events.onAttach) this.events.onAttach(bestP);
     return true;
   }
 
@@ -91,7 +122,7 @@ export class Player{
     this.rope.active=false;
     // دفعة الإفلات: أعلى سرعة لو أفلتت و انت طالع
     const sp=this.vel.length();
-    if(this.vel.y>-2) this.vel.y+=Math.min(9,2.2+sp*0.11);
+    if(this.vel.y>-3) this.vel.y+=Math.min(9,2.4+sp*0.12);
     this.mode='air';
     if(this.events.onDetach) this.events.onDetach(sp);
   }
@@ -143,11 +174,18 @@ export class Player{
     // التأرجح
     if(this.mode==='swing' && this.rope.active){
       const a=this.rope.anchor;
-      // تقصير الخيط و انت نازل = سرعة
-      if(v.y<-1) this.rope.len=Math.max(7,this.rope.len-9*dt);
-      else this.rope.len=Math.max(7,this.rope.len-2.2*dt);
-      // سحب بسيط للأمام
-      v.addScaledVector(fwd,4.5*dt);
+      // تقصير الخيط و انت نازل = سرعة، و تطويله و انت طالع
+      if(v.y<-1) this.rope.len=Math.max(14,this.rope.len-13*dt);
+      else this.rope.len=Math.min(40,this.rope.len+4*dt);
+      // ضخّ مماسي: يزود السرعة في اتجاه الحركة
+      const sp0=v.length();
+      if(sp0>1){
+        const tang=v.clone().normalize();
+        v.addScaledVector(tang,(v.y<0?7.5:3.0)*dt);
+      }
+      // توجيه بالأيمن/الشمال
+      if(turn!==0) v.addScaledVector(right,turn*9*dt);
+      v.addScaledVector(fwd,3.0*dt);
       p.addScaledVector(v,dt);
       const d=p.clone().sub(a); const dist=d.length();
       this.rope.taut=dist>this.rope.len;
@@ -159,7 +197,7 @@ export class Player{
       }
       // ضخّ الطاقة: زوّد السرعة المماسية شوية
       const speed=v.length();
-      if(speed>0.1 && speed<52) v.multiplyScalar(1+0.10*dt);
+      if(speed>0.1 && speed<48) v.multiplyScalar(1+0.05*dt);
     } else {
       // طيران حر
       if(input.forward) v.addScaledVector(fwd,13*dt);
@@ -169,6 +207,18 @@ export class Player{
       if(turn!==0) v.addScaledVector(right,turn*7*dt);
       v.multiplyScalar(1-AIR_DRAG*dt);
       p.addScaledVector(v,dt);
+    }
+
+    // تأرجح متسلسل: طول ما Space مضغوط، بيسيب الخيط في القمة و يرمي واحد جديد
+    this.cool=Math.max(0,this.cool-dt);
+    if(input.space && this.mode!=='wall'){
+      if(this.rope.active){
+        const slack=p.distanceTo(this.rope.anchor) < this.rope.len-0.8;
+        if(v.y>0.4 && slack && this.cool<=0){ this.detach(); this.cool=0.10; this.chain++; }
+      } else if(this.cool<=0){
+        this.tryAttach();
+        this.cool=0.10;
+      }
     }
 
     // الأرض/السطح
