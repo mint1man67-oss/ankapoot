@@ -122,6 +122,14 @@ const SIGNS=[
   ['بوفيه الشارع','#ff9f45','rgba(28,12,0,.86)'],
 ];
 
+function glowSpriteTex(){
+  const c=document.createElement('canvas'); c.width=c.height=128;
+  const g=c.getContext('2d'); const gr=g.createRadialGradient(64,64,4,64,64,64);
+  gr.addColorStop(0,'rgba(255,255,255,1)'); gr.addColorStop(0.5,'rgba(255,255,255,0.25)'); gr.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle=gr; g.beginPath(); g.arc(64,64,64,0,7); g.fill();
+  const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
+}
+
 export function buildCity(scene, opts={}){
   const R=opts.radius||6;
   const DETAIL=opts.detail!==false;
@@ -643,6 +651,24 @@ export function buildCity(scene, opts={}){
   if(farGeos.length){
     const far=new THREE.Mesh(mergeGeometries(farGeos,false), new THREE.MeshStandardMaterial({color:0x28323f,roughness:1,emissive:0x0b1220}));
     group.add(far);
+  }
+
+  // ===== الأهرامات في البعيد (الجيزة) =====
+  {
+    const pm=new THREE.MeshStandardMaterial({color:0x8b7350,roughness:1,metalness:0,emissive:0x3a2a16,emissiveIntensity:1,fog:false});
+    const base=new THREE.Vector3(-620,0,640);
+    const specs=[[0,0,96],[118,54,74],[-96,-64,52]];
+    const geos=[];
+    for(const sp of specs){
+      const g=new THREE.ConeGeometry(sp[2]*1.55,sp[2],4,1);
+      g.rotateY(Math.PI/4);
+      g.translate(base.x+sp[0],sp[2]/2,base.z+sp[1]);
+      geos.push(g);
+    }
+    const pyr=new THREE.Mesh(mergeGeometries(geos,false),pm);
+    pyr.frustumCulled=false; group.add(pyr);
+    const gl=new THREE.Sprite(new THREE.SpriteMaterial({map:glowSpriteTex(),color:0xffc98a,transparent:true,opacity:0.3,depthWrite:false,fog:false,blending:THREE.AdditiveBlending}));
+    gl.scale.set(700,320,1); gl.position.set(base.x,60,base.z); gl.frustumCulled=false; group.add(gl);
   }
 
   // ===== برج حمام + بلكونات + أسلاك (طابع القاهرة) =====
