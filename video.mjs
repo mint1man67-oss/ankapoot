@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
 const ctx=await browser.newContext({viewport:{width:1280,height:720},recordVideo:{dir:'/tmp/vid',size:{width:1280,height:720}}});
 const page=await ctx.newPage();
-await page.goto('http://localhost:8155/',{waitUntil:'load'});
+await page.goto('http://localhost:8182/',{waitUntil:'load'});
 await page.waitForTimeout(3500);
 if(await page.isVisible('#playBtn')) await page.click('#playBtn');
 await page.waitForTimeout(4000);          // الراديو + الوقفة على السطح
