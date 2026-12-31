@@ -405,7 +405,7 @@ export function buildCity(scene, opts={}){
   function near(x,z){ return grid.get(key(Math.floor(x/CELL),Math.floor(z/CELL)))||[]; }
 
   const dummy2=new THREE.Object3D();
-  function update(dt, t){
+  function update(dt, t, heroPos){
     // عربيات
     for(let i=0;i<NCARS;i++){
       const c=carData[i];
@@ -415,6 +415,17 @@ export function buildCity(scene, opts={}){
       let x,z,rot;
       if(c.alongX){ x=pos; z=c.line*CELL+c.lane; rot=c.dir>0?0:Math.PI; }
       else { z=pos; x=c.line*CELL+c.lane; rot=c.dir>0?Math.PI/2:-Math.PI/2; }
+      if(heroPos){
+        const dx=x-heroPos.x, dz=z-heroPos.z;
+        if(Math.hypot(dx,dz)>150){
+          // انقل العربية لحارة قريبة من اللاعب
+          const hx=Math.round(heroPos.x/CELL), hz=Math.round(heroPos.z/CELL);
+          if(c.alongX){ c.line=hz+Math.round(rand(-2,2)); c.t=heroPos.x+rand(-60,60)+CELL*(R+2); }
+          else { c.line=hx+Math.round(rand(-2,2)); c.t=heroPos.z+rand(-60,60)+CELL*(R+2); }
+          x=c.alongX?heroPos.x+rand(-70,70):c.line*CELL+c.lane;
+          z=c.alongX?c.line*CELL+c.lane:heroPos.z+rand(-70,70);
+        }
+      }
       dummy2.position.set(x,0.62,z); dummy2.rotation.set(0,rot,0); dummy2.scale.setScalar(1); dummy2.updateMatrix();
       cars.setMatrixAt(i,dummy2.matrix);
       dummy2.position.y=1.42; dummy2.scale.set(1,1,0.9); dummy2.updateMatrix();
@@ -428,6 +439,13 @@ export function buildCity(scene, opts={}){
       const p=pedData[i];
       p.a+=Math.sin(t*0.4+p.p)*0.02;
       p.x+=Math.cos(p.a)*p.s*dt; p.z+=Math.sin(p.a)*p.s*dt;
+      if(heroPos){
+        const dx=p.x-heroPos.x, dz=p.z-heroPos.z;
+        if(Math.hypot(dx,dz)>90){
+          const ang=rand(0,6.28), rr=rand(12,55);
+          p.x=heroPos.x+Math.cos(ang)*rr; p.z=heroPos.z+Math.sin(ang)*rr;
+        }
+      }
       dummy2.position.set(p.x,0.72,p.z); dummy2.rotation.set(0,-p.a+Math.PI/2,0);
       dummy2.scale.set(1,1,1); dummy2.updateMatrix(); peds.setMatrixAt(i,dummy2.matrix);
     }
