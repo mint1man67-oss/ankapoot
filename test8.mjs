@@ -1,0 +1,30 @@
+import { chromium } from 'playwright';
+const url='http://localhost:8138/';
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage({viewport:{width:1000,height:600}});
+const logs=[]; page.on('pageerror',e=>logs.push('[err] '+e.message));
+await page.goto(url,{waitUntil:'load'});
+await page.waitForTimeout(3000);
+if(await page.isVisible('#playBtn')) await page.click('#playBtn');
+await page.waitForTimeout(1200);
+const res=[];
+const skip=async()=>page.evaluate(()=>{const s=window.__game.story;s.queue.length=0;s.speaking=null;s.speakT=0;document.getElementById('sub').innerHTML='';});
+const tp=async()=>page.evaluate(()=>{const g=window.__game;const t=g.story.target;if(t){g.player.pos.set(t.x,t.y+1.2,t.z);g.player.vel.set(0,0,0);}});
+const state=async()=>page.evaluate(()=>({m:window.__game.story.mission,obj:document.getElementById('objective').innerText.split('\n')[0],hasTarget:!!window.__game.story.target,ending:!document.getElementById('ending').classList.contains('hidden')}));
+await skip(); await page.waitForTimeout(600);
+res.push(['after intro skip', await state()]);
+for(const [name,fn] of [['m1','startM1'],['m2','startM2'],['m3','startM3'],['final','startFinal']]){
+  await page.evaluate((f)=>{const s=window.__game.story; s[f]();}, fn);
+  await page.waitForTimeout(400);
+  const before=await state();
+  await tp(); await page.waitForTimeout(900);
+  const after=await state();
+  await skip(); await page.waitForTimeout(1200);
+  const nxt=await state();
+  res.push([name,before.m,after.m,nxt.m,before.hasTarget]);
+}
+await page.waitForTimeout(1500);
+const fin=await page.evaluate(()=>({ending:!document.getElementById('ending').classList.contains('hidden'),title:document.getElementById('endTitle').textContent,txt:document.getElementById('endText').innerText.slice(0,80)}));
+await page.screenshot({path:'/tmp/story.png'});
+console.log(JSON.stringify({res,fin,logs:logs.slice(0,5)}));
+await browser.close();
