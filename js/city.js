@@ -363,5 +363,17 @@ export function buildCity(scene, opts={}){
     peds.instanceMatrix.needsUpdate=true;
   }
 
-  return {group, buildings, near, update, R, CELL, BLOCK};
+  const signGroup=new THREE.Group();
+  signMeshes.forEach(m=>{ group.remove(m); signGroup.add(m); });
+  group.add(signGroup);
+  function setQuality(q){
+    const low=q==='low';
+    peds.visible=!low;
+    cars.count=low?Math.min(14,NCARS):NCARS;
+    cabs.count=low?Math.min(14,NCARS):NCARS;
+    signGroup.visible=!low;
+    poolM.visible=!low;
+    scene.fog=low?null:new THREE.FogExp2(0x111a28,0.0072);
+  }
+  return {group, buildings, near, update, R, CELL, BLOCK, setQuality, peds, cars, cabs, signGroup};
 }
