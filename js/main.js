@@ -512,7 +512,7 @@ export function finishGame(title,text){
 window.__finishGame=finishGame;
 window.__audio=A;
 window.__renderer=renderer;
-window.__game={get player(){return player;},get story(){return story;},get city(){return city;},get hero(){return hero;},get live(){return live;},get camera(){return camera;}};
+window.__game={get player(){return player;},get story(){return story;},get city(){return city;},get hero(){return hero;},get live(){return live;},get camera(){return camera;},get renderer(){return renderer;},get scene(){return scene;}};
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
