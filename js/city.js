@@ -192,6 +192,32 @@ export function buildCity(scene, opts={}){
     const pl=new THREE.Mesh(poolGeo,poolMat); pl.rotation.x=-Math.PI/2; pl.position.set(x-0.8,0.06,z); group.add(pl);
   }
 
+  // ===== محلات في الدور الأرضي =====
+  const shopGeo=new THREE.PlaneGeometry(3.2,2.4);
+  const shopMat=new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:0.95});
+  const shopColors=[0xffcf9a,0xfff0c0,0xa8e8ff,0xffb0d0,0x9dffc0];
+  const shopList=[];
+  for(const b of buildings){
+    if(Math.random()>0.55) continue;
+    const side=(Math.random()*4)|0;
+    const sx=[1,-1,1,-1][side], sz=[1,1,-1,-1][side];
+    const g=shopGeo.clone();
+    const off=0.14;
+    const px=b.x+sx*(b.w/2+off)*(sz?1:0)+(sz?rand(-b.w/2+2,b.w/2-2):0);
+    const pz=b.z+sz*(b.d/2+off)*(sx?1:0)+(sx?rand(-b.d/2+2,b.d/2-2):0);
+    g.rotateY(sx>0?Math.PI/2:(sx<0?-Math.PI/2:0)+(sz>0?0:Math.PI));
+    g.translate(b.x+(sx? sx*(b.w/2+off):rand(-b.w/2+2,b.w/2-2)), 1.5, b.z+(sz? sz*(b.d/2+off):rand(-b.d/2+2,b.d/2-2)));
+    const c=new THREE.Color(shopColors[(Math.random()*shopColors.length)|0]);
+    const cnt=g.attributes.position.count; const arr=new Float32Array(cnt*3);
+    for(let i=0;i<cnt;i++){arr[i*3]=c.r;arr[i*3+1]=c.g;arr[i*3+2]=c.b;}
+    g.setAttribute('color',new THREE.BufferAttribute(arr,3));
+    shopList.push(g);
+  }
+  if(shopList.length){
+    const sm=new THREE.Mesh(mergeGeometries(shopList,false),shopMat);
+    group.add(sm);
+  }
+
   // ===== عربيات و تكاتك و ناس (instanced, بتتحرك) =====
   const carGeo=new THREE.BoxGeometry(1.85,1.05,4.1);
   const cabGeo=new THREE.BoxGeometry(1.6,0.62,1.9);
@@ -257,16 +283,20 @@ export function buildCity(scene, opts={}){
     fragmentShader:`varying vec3 vP;
       void main(){
         float h=normalize(vP).y;
-        vec3 top=vec3(0.02,0.035,0.065);
-        vec3 hor=vec3(0.22,0.14,0.10);
-        vec3 low=vec3(0.10,0.07,0.05);
-        vec3 c=mix(low,hor,smoothstep(-0.15,0.06,h));
-        c=mix(c,top,smoothstep(0.02,0.55,h));
+        vec3 top=vec3(0.008,0.014,0.038);
+        vec3 hor=vec3(0.30,0.15,0.075);
+        vec3 low=vec3(0.06,0.05,0.05);
+        vec3 c=mix(low,hor,smoothstep(-0.12,0.10,h));
+        c=mix(c,top,smoothstep(0.06,0.62,h));
+        // نجوم خفيفة فوق
+        vec3 d=normalize(vP);
+        float st=step(0.9985, fract(sin(dot(floor(d*380.0),vec3(12.9898,78.233,37.719)))*43758.5453));
+        c+=vec3(st)*0.55*smoothstep(0.25,0.7,h);
         gl_FragColor=vec4(c,1.0);
       }`
   });
   const sky=new THREE.Mesh(skyGeo,skyMat); scene.add(sky);
-  scene.fog=new THREE.FogExp2(0x131a22,0.0075);
+  scene.fog=new THREE.FogExp2(0x111a28,0.0072);
 
   // ===== إضاءة =====
   const hemi=new THREE.HemisphereLight(0x2b3d58,0x1a1210,0.34); scene.add(hemi);
