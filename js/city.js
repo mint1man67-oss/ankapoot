@@ -634,7 +634,14 @@ export function buildCity(scene, opts={}){
   heads.frustumCulled=false; tails.frustumCulled=false;
   group.add(heads,tails);
 
-  const pedGeo=new THREE.CapsuleGeometry(0.21,0.92,3,7);
+  // شخص: رجلين + جسم + راس (كله geo واحدة مدمجة = draw call واحد للناس كلها)
+  const pedParts=[];
+  const legGeo=()=>{const g=new THREE.BoxGeometry(0.155,0.52,0.17);return g;};
+  const lg1=legGeo(); lg1.translate(-0.11,0.26,0); pedParts.push(lg1);
+  const lg2=legGeo(); lg2.translate(0.11,0.26,0); pedParts.push(lg2);
+  const torso=new THREE.CapsuleGeometry(0.185,0.34,3,7); torso.scale(1,1,0.72); torso.translate(0,0.78,0); pedParts.push(torso);
+  const head=new THREE.SphereGeometry(0.135,8,6); head.translate(0,1.16,0); pedParts.push(head);
+  const pedGeo=mergeGeometries(pedParts,false);
   const NPED=PEDS?110:0;
   const peds=new THREE.InstancedMesh(pedGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),NPED);
   // المشي على خط الرصيف حوالين البلوك
@@ -925,7 +932,7 @@ export function buildCity(scene, opts={}){
       const wx=p.cx+pp.x, wz=p.cz+pp.z;
       const ang=Math.atan2(pp2.z-pp.z,pp2.x-pp.x);
       const bob=Math.abs(Math.sin(t*3.1+p.p))*0.035;
-      dummy2.position.set(wx,0.78+bob,wz);
+      dummy2.position.set(wx,0.18+bob,wz);
       dummy2.rotation.set(0,-ang+Math.PI/2,0);
       dummy2.scale.set(p.sc,p.sc,p.sc);
       dummy2.updateMatrix(); peds.setMatrixAt(i,dummy2.matrix);
