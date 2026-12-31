@@ -134,7 +134,8 @@ export class Hero{
     // نحيف: نضيّق الكتفين و الصدر ١٢٪
     ['Spine1','Spine2'].forEach(k=>{ const b=this.bones[k]; if(b){ b.scale.x*=0.88; b.scale.z*=0.94; } });
     if(this.bones.Hips){ this.bones.Hips.scale.x*=0.9; this.bones.Hips.scale.z*=0.9; }
-    if(this.bones.Head){ this.bones.Head.scale.multiplyScalar(1.1); }
+    if(this.bones.Head){ this.bones.Head.scale.multiplyScalar(0.86); }
+    if(this.bones.Neck){ this.bones.Neck.scale.x*=1.15; this.bones.Neck.scale.z*=1.15; }
     root.updateMatrixWorld(true);
 
     this._addMask();
@@ -173,11 +174,11 @@ export class Hero{
     const mask=new THREE.Mesh(geo,mat);
     const hp=head.getWorldPosition(new THREE.Vector3());
     const fwdW=new THREE.Vector3(0,0,1).applyQuaternion(this.model.getWorldQuaternion(new THREE.Quaternion()));
-    const localPos=head.worldToLocal(hp.clone().add(new THREE.Vector3(0,0.112,0)).addScaledVector(fwdW,0.012));
+    const localPos=head.worldToLocal(hp.clone().add(new THREE.Vector3(0,0.098,0)).addScaledVector(fwdW,0.012));
     mask.position.copy(localPos);
     const ws=head.getWorldScale(new THREE.Vector3());
-    const R=0.14; // نصف قطر الماسك بالمتر في عالم اللعبة
-    mask.scale.set(R/0.125/ws.x, R*1.24/0.125/ws.y, R*1.03/0.125/ws.z);
+    const R=0.126; // نصف قطر الماسك بالمتر في عالم اللعبة
+    mask.scale.set(R/0.125/ws.x, R*1.2/0.125/ws.y, R*1.03/0.125/ws.z);
     head.add(mask);
     this.maskMesh=mask;
     this._addEmblem();
