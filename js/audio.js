@@ -120,6 +120,17 @@ export function radioBeep(){
     env(g,t+d,0.005,0.06,0.07); o.connect(g); g.connect(master); o.start(t+d); o.stop(t+d+0.1);
   });
 }
+export function pickup(){
+  if(!ctx) return;
+  const t=ctx.currentTime;
+  [880,1320].forEach((f,i)=>{
+    const o=ctx.createOscillator(), g=ctx.createGain();
+    o.type='sine'; o.frequency.setValueAtTime(f,t+i*0.07);
+    o.frequency.exponentialRampToValueAtTime(f*1.5,t+i*0.07+0.12);
+    env(g,t+i*0.07,0.005,0.18,0.10); o.connect(g); g.connect(master); o.start(t+i*0.07); o.stop(t+i*0.07+0.25);
+  });
+}
+
 export function missionChime(){
   if(!ctx) return;
   const t=ctx.currentTime;
