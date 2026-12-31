@@ -186,7 +186,12 @@ function loop(){
     player.update(dt,input);
     story.update(dt);
     hero.group.position.copy(player.pos);
-    hero.group.rotation.y=player.heading;
+    // في الهوا: الجسم بيتلف ناحية الكاميرا (٣/٤) عشان الوش و الصدر يبانوا زي سبايدر مان
+    let bodyYaw=player.heading;
+    if(player.mode==='swing') bodyYaw=player.heading+Math.PI-0.55;
+    else if(player.mode==='air'&&player.pos.y>2.5) bodyYaw=player.heading+Math.PI-0.35;
+    hero.group.rotation.y=bodyYaw;
+    hero.group.rotation.z=player.mode==='swing'?Math.sin(t*3.0)*0.06:0;
     let mode='idle';
     if(player.mode==='swing') mode='swing';
     else if(player.mode==='wall') mode='crawl';
