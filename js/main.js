@@ -1,4 +1,5 @@
 import * as THREE from './three.module.js';
+import { LiveCity } from './live.js';
 import {buildCity} from './city.js';
 import {Hero} from './hero.js';
 import {Player} from './physics.js';
@@ -64,6 +65,7 @@ function boot(){
       const spawn=cands.sort((a,b)=>taller(b)-taller(a))[0]||city.buildings[0];
       player.reset(spawn.x,spawn.h+0.1,spawn.z);
       story=new Story({scene,city,player,hero,audio:A,ui:{objective:el('objective'),sub:el('sub')}});
+      live=new LiveCity({scene,city,player,hero,audio:A,ui:{crimeVal:el('crimeVal'),tokenVal:el('tokenVal'),tokenMax:el('tokenMax'),live:el('live'),liveDist:el('liveDist'),toast:el('toast')}});
       makeWebLine(); makeSpark();
       loadBar.style.width='100%'; loadTxt.textContent='جاهز';
       setTimeout(()=>{ el('loading').classList.add('hidden'); el('menu').classList.remove('hidden'); },350);
@@ -249,6 +251,7 @@ const clock=new THREE.Clock();
 let fpsAcc=0, fpsN=0, fpsShown=0, lowFpsCount=0;
 const camPos=new THREE.Vector3(0,40,0);
 const tmpV=new THREE.Vector3();
+let live=null;
 let landPose=0;
 let mantlePose=0;
 let prevHeading=0, prevMode='air';
@@ -262,6 +265,7 @@ function loop(){
   if(running&&!paused&&player&&hero&&story){
     player.update(dt,input);
     story.update(dt);
+    if(live){ live.enabled=!!story.done; live.update(dt); }
     hero.group.position.copy(player.pos);
     hero.group.rotation.order='YXZ';
     // في الهوا: الجسم بيتلف ناحية الكاميرا (٣/٤) عشان الوش و الصدر يبانوا زي سبايدر مان
@@ -470,7 +474,7 @@ export function finishGame(title,text){
 window.__finishGame=finishGame;
 window.__audio=A;
 window.__renderer=renderer;
-window.__game={get player(){return player;},get story(){return story;},get city(){return city;},get hero(){return hero;}};
+window.__game={get player(){return player;},get story(){return story;},get city(){return city;},get hero(){return hero;},get live(){return live;}};
 
 addEventListener('resize',()=>{
   camera.aspect=innerWidth/innerHeight; camera.updateProjectionMatrix();
