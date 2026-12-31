@@ -932,7 +932,7 @@ export function buildCity(scene, opts={}){
     glows.visible=!low; // هالات الكشافات على الأرض: overdraw كبير على الجهاز الضعيف
     if(civicMesh) civicMesh.visible=true; // البلكونات و أبراج الحمام بتفضل — هي طابع المدينة
     if(cableLines) cableLines.visible=!low;
-    scene.fog=new THREE.FogExp2(0x111a28,low?0.0090:0.0072); // الضباب رخيص و بيخفي حرف الأرض في المنخفض
+    scene.fog=new THREE.FogExp2(0x111a28,0.0072); // الضباب رخيص و بيخفي حرف الأرض و يوضّح المسافة
   }
   return {group, buildings, near, update, R, CELL, BLOCK, setQuality, peds, cars, cabs, wheels, heads, tails, roofs, signGroup};
 }
