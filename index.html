@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>العنكبوت — القاهرة بالليل</title>
+<style>
+  :root{
+    --mint:#5cf2c0; --amber:#ffc27a; --ink:#05070c; --panel:rgba(6,10,16,.86);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:100%;height:100%;overflow:hidden;background:#05070c;color:#e9f3f0;
+    font-family:Tahoma,"Segoe UI",Arial,sans-serif;-webkit-user-select:none;user-select:none}
+  canvas{display:block;position:fixed;inset:0}
+  .screen{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    background:radial-gradient(circle at 50% 40%,#0b1420 0%,#04060a 70%);z-index:50;text-align:center;padding:24px}
+  .hidden{display:none!important}
+  h1{font-size:clamp(34px,7vw,68px);letter-spacing:.06em;color:#fff;
+     text-shadow:0 0 24px rgba(92,242,192,.55),0 0 60px rgba(92,242,192,.2)}
+  .sub{color:#8fb6ae;font-size:clamp(13px,2.2vw,17px);margin-top:10px;letter-spacing:.02em}
+  .btn{margin:7px;padding:12px 26px;border:1px solid rgba(92,242,192,.5);border-radius:2px;background:rgba(92,242,192,.07);
+    color:#dffff5;font-size:16px;cursor:pointer;font-family:inherit;transition:.15s;min-width:190px}
+  .btn:hover{background:rgba(92,242,192,.2);box-shadow:0 0 18px rgba(92,242,192,.35)}
+  .btn.ghost{border-color:rgba(255,255,255,.22);color:#b9c9c6;background:transparent}
+  .row{margin-top:26px;display:flex;flex-wrap:wrap;justify-content:center}
+  #bar{width:min(420px,70vw);height:2px;background:rgba(255,255,255,.12);margin-top:26px;overflow:hidden}
+  #barFill{height:100%;width:0;background:var(--mint);box-shadow:0 0 12px var(--mint);transition:width .25s}
+  #loadTxt{margin-top:12px;color:#7f9c95;font-size:12px}
+  /* HUD */
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:20;opacity:0;transition:opacity .6s}
+  #hud.on{opacity:1}
+  #speedWrap{position:absolute;top:18px;right:20px;text-align:left;font-variant-numeric:tabular-nums}
+  #speedVal{font-size:34px;color:#eafff8;line-height:1;text-shadow:0 0 14px rgba(92,242,192,.5)}
+  #speedUnit{font-size:11px;color:#7fa89f;letter-spacing:.2em}
+  #altWrap{position:absolute;top:18px;left:20px;font-size:12px;color:#8fb6ae;letter-spacing:.08em;line-height:1.7}
+  #objective{position:absolute;top:74px;right:20px;max-width:44vw;text-align:right;font-size:14px;
+    color:#ffd9a8;line-height:1.6;text-shadow:0 2px 10px #000}
+  #objective b{color:#fff;font-weight:600}
+  #arrowWrap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:0;height:0}
+  #arrow{position:absolute;width:0;height:0;border-left:9px solid transparent;border-right:9px solid transparent;
+    border-bottom:18px solid rgba(92,242,192,.85);transform-origin:50% 60px;filter:drop-shadow(0 0 6px rgba(92,242,192,.8))}
+  #dist{position:absolute;left:50%;top:calc(50% + 46px);transform:translateX(-50%);font-size:12px;color:#8fe6cf;
+    font-variant-numeric:tabular-nums;text-shadow:0 2px 8px #000}
+  #sub{position:absolute;bottom:74px;left:50%;transform:translateX(-50%);width:min(760px,88vw);text-align:center;
+    font-size:clamp(15px,2.2vw,20px);line-height:1.7;color:#f2fbf8;text-shadow:0 2px 12px #000,0 0 30px rgba(0,0,0,.9)}
+  #sub .who{display:block;font-size:11px;letter-spacing:.28em;color:var(--mint);margin-bottom:4px}
+  #hint{position:absolute;bottom:26px;left:50%;transform:translateX(-50%);font-size:12px;color:#6f8f88;letter-spacing:.06em}
+  #fps{position:absolute;bottom:8px;left:8px;font-size:11px;color:#4f6a64;font-variant-numeric:tabular-nums}
+  #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:40}
+  /* panels */
+  .panel{position:fixed;inset:0;background:rgba(3,5,9,.94);z-index:60;display:flex;align-items:center;justify-content:center;padding:20px}
+  .panel .box{max-width:660px;text-align:right;line-height:1.9;font-size:15px;color:#cfe2dd}
+  .panel h2{color:#fff;font-size:24px;margin-bottom:14px}
+  .panel .k{display:inline-block;min-width:74px;padding:1px 8px;margin-left:8px;border:1px solid rgba(92,242,192,.4);
+    border-radius:2px;color:var(--mint);font-size:13px;text-align:center}
+  #credits .box{font-size:14px;color:#a9c4bd}
+  #ending .box{text-align:center}
+  #endTitle{font-size:clamp(26px,5vw,44px);color:#fff;text-shadow:0 0 30px rgba(92,242,192,.5)}
+  #endText{margin-top:18px;color:#b7d3cc;line-height:2;font-size:15px}
+  #touch{position:fixed;inset:auto 0 0 0;height:0;z-index:25}
+  @media (max-width:820px){
+    #objective{max-width:60vw;font-size:12px}
+    #speedVal{font-size:26px}
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+
+<!-- loading -->
+<div class="screen" id="loading">
+  <h1>العنكبوت</h1>
+  <div class="sub">القاهرة بالليل</div>
+  <div id="bar"><div id="barFill"></div></div>
+  <div id="loadTxt">بتحمّل المدينة…</div>
+</div>
+
+<!-- menu -->
+<div class="screen hidden" id="menu">
+  <h1>العنكبوت</h1>
+  <div class="sub">مدينة في ضلمة، و خيط واحد بيربطها</div>
+  <div class="row">
+    <button class="btn" id="playBtn">ابدأ</button>
+    <button class="btn ghost" id="ctrlBtn">التحكم</button>
+    <button class="btn ghost" id="creditsBtn">Credits</button>
+  </div>
+</div>
+
+<!-- controls -->
+<div class="panel hidden" id="controls">
+  <div class="box">
+    <h2>التحكم</h2>
+    <div><span class="k">Space / كليك</span> امسك الخيط (و انت لازق في مبنى: اطلع عليه)</div>
+    <div><span class="k">W</span> جري / سرعة في الهوا / طلوع على الحيطة</div>
+    <div><span class="k">S</span> فرملة / نزول</div>
+    <div><span class="k">A D</span> لف يمين و شمال</div>
+    <div><span class="k">Shift</span> غطس سريع و انت طاير</div>
+    <div><span class="k">Esc</span> وقفة</div>
+    <div style="margin-top:14px;color:#8fb6ae">اسيب الخيط في أعلى نقطة في المسار عشان تطلع بسرعة. الخيط لوحده بيمشي — انت بس اختار اللحظة.</div>
+    <div style="margin-top:22px;text-align:center"><button class="btn" id="ctrlClose">رجوع</button></div>
+  </div>
+</div>
+
+<!-- credits -->
+<div class="panel hidden" id="credits">
+  <div class="box">
+    <h2>Credits</h2>
+    <div>المحرك: <b>three.js</b> (MIT License) — mrdoob &amp; contributors.</div>
+    <div>الصوت كله متولّد بالكود (WebAudio): رياح، خيط، هبوط، خطوات، زحمة المدينة. مفيش ملفات صوت خارجية.</div>
+    <div>الخدع و اللافتات و الواجهات مرسومة بالكود (Canvas) جوه اللعبة.</div>
+    <div>تصميم و برمجة: Instinct — لـ نعنع.</div>
+    <div style="margin-top:16px;color:#8fb6ae">الأصوات و الأسماء و الأحداث خيالية. القاهرة هنا مش خريطة حقيقية، هي القاهرة اللي في دماغنا.</div>
+    <div style="margin-top:22px;text-align:center"><button class="btn" id="creditsClose">رجوع</button></div>
+  </div>
+</div>
+
+<!-- pause -->
+<div class="panel hidden" id="pause">
+  <div class="box" style="text-align:center">
+    <h2>وقفة</h2>
+    <div style="margin-top:10px"><button class="btn" id="resumeBtn">كمّل</button></div>
+    <div><button class="btn ghost" id="restartBtn">من الأول</button></div>
+  </div>
+</div>
+
+<!-- ending -->
+<div class="panel hidden" id="ending">
+  <div class="box">
+    <div id="endTitle">خلصت</div>
+    <div id="endText"></div>
+    <div style="margin-top:26px"><button class="btn" id="againBtn">العب تاني</button></div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="speedWrap"><div id="speedVal">0</div><div id="speedUnit">KM/H</div></div>
+  <div id="altWrap">
+    <div>ارتفاع: <span id="altVal">0</span> م</div>
+    <div>مدينة: <span id="zoneVal">وسط البلد</span></div>
+  </div>
+  <div id="objective"></div>
+  <div id="arrowWrap"><div id="arrow"></div><div id="dist"></div></div>
+  <div id="sub"></div>
+  <div id="hint">Space = خيط · A/D = لف · W = سرعة</div>
+  <div id="fps"></div>
+</div>
+<div id="flash"></div>
+<div id="touch"></div>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
