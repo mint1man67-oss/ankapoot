@@ -929,6 +929,7 @@ export function buildCity(scene, opts={}){
     glows.count=cars.count;
     heads.count=cars.count*2; tails.count=cars.count*2; wheels.count=cars.count*4; roofs.count=cars.count;
     poolM.visible=!low;
+    glows.visible=!low; // هالات الكشافات على الأرض: overdraw كبير على الجهاز الضعيف
     if(civicMesh) civicMesh.visible=true; // البلكونات و أبراج الحمام بتفضل — هي طابع المدينة
     if(cableLines) cableLines.visible=!low;
     scene.fog=low?null:new THREE.FogExp2(0x111a28,0.0072);
