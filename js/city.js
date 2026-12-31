@@ -721,6 +721,25 @@ export function buildCity(scene, opts={}){
   sky.onBeforeRender=(r,sc,cam)=>{ if(cam) sky.position.copy(cam.position); };
   sky.frustumCulled=false;
   scene.fog=FOGON?new THREE.FogExp2(0x111a28,0.0072):null;
+  // ===== القمر =====
+  (function(){
+    const c=document.createElement('canvas'); c.width=c.height=128;
+    const g=c.getContext('2d');
+    const gr=g.createRadialGradient(64,64,6,64,64,64);
+    gr.addColorStop(0,'rgba(255,246,224,1)');
+    gr.addColorStop(0.42,'rgba(255,240,210,0.95)');
+    gr.addColorStop(0.55,'rgba(240,225,200,0.28)');
+    gr.addColorStop(1,'rgba(220,210,200,0)');
+    g.fillStyle=gr; g.beginPath(); g.arc(64,64,64,0,7); g.fill();
+    const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+    const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false,depthTest:false,fog:false}));
+    sp.scale.set(150,150,1);
+    const off=new THREE.Vector3(-430,300,-520);
+    sp.onBeforeRender=(r,sc,cam)=>{ if(cam) sp.position.copy(cam.position).add(off); };
+    sp.frustumCulled=false;
+    scene.add(sp);
+  })();
+
 
   // ===== إضاءة =====
   const hemi=new THREE.HemisphereLight(0x4a5f80,0x2f2a26,0.85); scene.add(hemi);
