@@ -39,11 +39,18 @@ function disposeGroup(g){
     if(o.material){ const m=o.material; (Array.isArray(m)?m:[m]).forEach(mm=>{ if(mm.map) mm.map.dispose(); mm.dispose(); }); }
   });
 }
-function rebuildCity(q){
+function applyQuality(q){
+  quality=q;
+  renderer.setPixelRatio(q==='low'?0.65:1);
+  if(city&&city.setQuality) city.setQuality(q);
+  document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===q));
+}
+function rebuildCity(q,persist){
   if(q===quality) return;
-  // تغيير الجودة بيتبني من الأول (نوافذ و ناس و تفاصيل) — بنحفظ الاختيار و نعمل ريستارت
-  try{localStorage.setItem('ankapoot_q',q);}catch(e){}
-  location.reload();
+  if(persist!==false){ try{localStorage.setItem('ankapoot_q',q);}catch(e){} }
+  // الترقية لـ«متوسط» محتاجة بناء المدينة من الأول (ناس و تفاصيل) — ريستارت
+  if(q==='medium'&&quality==='low'){ location.reload(); return; }
+  applyQuality(q);
 }
 
 function boot(){
@@ -53,7 +60,7 @@ function boot(){
     quality=(savedQ==='low'||savedQ==='medium')?savedQ:detectQuality();
     document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===quality));
     city=buildCity(scene, cityOpts(quality));
-    renderer.setPixelRatio(quality==='low'?0.7:1);
+    renderer.setPixelRatio(quality==='low'?0.65:1);
     if(quality==='low'&&city.setQuality) city.setQuality('low');
     loadBar.style.width='58%'; loadTxt.textContent='بتركّب المباني…';
     setTimeout(()=>{
@@ -408,15 +415,17 @@ function loop(){
   if(fpsAcc>0.5){
     fpsShown=Math.round(fpsN/fpsAcc); fpsAcc=0; fpsN=0;
     el('fps').textContent=fpsShown+' FPS · '+(quality==='low'?'منخفض':'متوسط');
+    // دقة عرض متغيرة: بننزل البكسلات بس لحد أرضية محترمة (مش مموّه)، و بعدها ننزل الجودة نفسها
+    if(running&&!window.__noAuto){
+      const pr=renderer.getPixelRatio();
+      const floor=quality==='low'?0.55:0.65, ceil=quality==='low'?0.85:1;
+      if(fpsShown<24&&pr>floor) renderer.setPixelRatio(Math.max(floor,pr-0.1));
+      else if(fpsShown>40&&pr<ceil) renderer.setPixelRatio(Math.min(ceil,pr+0.06));
+    }
+    // «متوسط» على جهاز مش قادر: ننزل «منخفض» بس بعد ما الدقة توصل الأرضية
     if(running&&quality==='medium'&&!window.__noAuto){
       lowFpsCount=fpsShown<26?lowFpsCount+1:0;
-      if(lowFpsCount>6){ lowFpsCount=0; rebuildCity('low'); }
-    }
-    // دقة عرض متغيرة: على الأجهزة الضعيفة نقلل البكسلات لحد ما الـFPS يتحسن
-    if(running&&quality==='low'&&!window.__noAuto){
-      const pr=renderer.getPixelRatio();
-      if(fpsShown<24&&pr>0.5) renderer.setPixelRatio(Math.max(0.5,pr-0.1));
-      else if(fpsShown>34&&pr<0.85) renderer.setPixelRatio(Math.min(0.85,pr+0.08));
+      if(lowFpsCount>8&&renderer.getPixelRatio()<=0.66){ lowFpsCount=0; rebuildCity('low',false); }
     }
   }
 }
