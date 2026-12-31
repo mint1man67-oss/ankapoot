@@ -1,0 +1,15 @@
+import { chromium } from 'playwright';
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage({viewport:{width:1000,height:640}});
+const logs=[]; page.on('pageerror',e=>logs.push('[err] '+e.message));
+await page.goto('http://localhost:8159/',{waitUntil:'load'});
+await page.waitForTimeout(4000);
+if(await page.isVisible('#playBtn')) await page.click('#playBtn');
+await page.waitForTimeout(1500);
+const sz=await page.evaluate(()=>window.__heroSize);
+await page.evaluate(()=>{window.__closeup={ang:0,dist:3.2};});
+await page.waitForTimeout(500); await page.screenshot({path:'/tmp/m-back.png'});
+await page.evaluate(()=>{window.__closeup={ang:1.57,dist:3.2};});
+await page.waitForTimeout(400); await page.screenshot({path:'/tmp/m-side.png'});
+console.log(JSON.stringify({sz,logs:logs.slice(0,3)}));
+await browser.close();
