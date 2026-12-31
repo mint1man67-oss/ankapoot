@@ -642,7 +642,7 @@ export function buildCity(scene, opts={}){
   const torso=new THREE.CapsuleGeometry(0.185,0.34,3,7); torso.scale(1,1,0.72); torso.translate(0,0.78,0); pedParts.push(torso);
   const head=new THREE.SphereGeometry(0.135,8,6); head.translate(0,1.16,0); pedParts.push(head);
   const pedGeo=mergeGeometries(pedParts,false);
-  const NPED=PEDS?110:0;
+  const NPED=PEDS?110:40; // في «منخفض» ٤٠ شخص برضه: draw call واحد و ~٥ آلاف مثلث
   const peds=new THREE.InstancedMesh(pedGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),NPED);
   // المشي على خط الرصيف حوالين البلوك
   const PH=BLOCK/2+WW/2, PL=2*PH, PP=4*PL;
@@ -925,7 +925,7 @@ export function buildCity(scene, opts={}){
     heads.instanceMatrix.needsUpdate=true; tails.instanceMatrix.needsUpdate=true; wheels.instanceMatrix.needsUpdate=true; roofs.instanceMatrix.needsUpdate=true;
     // ناس
     const pp={x:0,z:0}, pp2={x:0,z:0};
-    for(let i=0;i<NPED&&PEDS;i++){
+    for(let i=0;i<NPED;i++){
       const p=pedData[i];
       p.s+=p.d*p.v*dt;
       ringPt(p.s,pp); ringPt(p.s+0.6*p.d,pp2);
@@ -942,7 +942,7 @@ export function buildCity(scene, opts={}){
 
   function setQuality(q){
     const low=q==='low';
-    peds.visible=!low;
+    peds.visible=NPED>0;
     cars.count=low?Math.min(14,NCARS):NCARS;
     cabs.count=low?Math.min(14,NCARS):NCARS;
     glows.count=cars.count;
