@@ -1,0 +1,10 @@
+import { chromium } from 'playwright';
+const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await browser.newPage({viewport:{width:900,height:560}});
+page.on('console',m=>console.log('['+m.type()+']',m.text().slice(0,200)));
+page.on('pageerror',e=>console.log('[pageerror]',e.message.slice(0,300)));
+await page.goto('http://localhost:8164/',{waitUntil:'load'});
+await page.waitForTimeout(5000);
+const st=await page.evaluate(()=>{const h=window.__game&&window.__game.hero; return {hero:!!h};});
+console.log(JSON.stringify(st));
+await browser.close();
