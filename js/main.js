@@ -40,16 +40,18 @@ function disposeGroup(g){
   });
 }
 function rebuildCity(q){
-  quality=q;
-  renderer.setPixelRatio(q==='low'?0.7:1);
-  if(city&&city.setQuality) city.setQuality(q);
-  document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===q));
+  if(q===quality) return;
+  // تغيير الجودة بيتبني من الأول (نوافذ و ناس و تفاصيل) — بنحفظ الاختيار و نعمل ريستارت
+  try{localStorage.setItem('ankapoot_q',q);}catch(e){}
+  location.reload();
 }
 
 function boot(){
   loadBar.style.width='18%'; loadTxt.textContent='بتبني الشوارع…';
   setTimeout(()=>{
-    quality=detectQuality();
+    let savedQ=null; try{savedQ=localStorage.getItem('ankapoot_q');}catch(e){}
+    quality=(savedQ==='low'||savedQ==='medium')?savedQ:detectQuality();
+    document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===quality));
     city=buildCity(scene, cityOpts(quality));
     renderer.setPixelRatio(quality==='low'?0.7:1);
     if(quality==='low'&&city.setQuality) city.setQuality('low');
