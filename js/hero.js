@@ -33,7 +33,7 @@ function plainTexture(hex){
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace; return t;
 }
 
-const RED='#b4242c', NAVY='#1b2447', DARK='#0d1020', MINT='#5cf2c0';
+const RED='#c92f36', NAVY='#1b2447', DARK='#0d1020', MINT='#5cf2c0';
 
 function mat(map, rough=0.55, metal=0.06){
   return new THREE.MeshStandardMaterial({map, color:0xffffff, roughness:rough, metalness:metal});
