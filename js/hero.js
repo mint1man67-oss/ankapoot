@@ -52,20 +52,62 @@ export class Hero{
     const navy=new THREE.MeshStandardMaterial({color:0x1b2447,roughness:0.62,metalness:0.05});
     const visor=new THREE.MeshStandardMaterial({color:0xffffff,emissive:0xbfe9ff,emissiveIntensity:0.75,roughness:0.25,metalness:0.1});
     root.traverse(o=>{
-      if(o.isMesh||o.isSkinnedMesh){
-        o.castShadow=false; o.receiveShadow=false;
-        const n=(o.name||'').toLowerCase();
-        if(n.includes('visor')){ o.material=visor; }
-        else { o.material=suit; }
-        o.frustumCulled=false;
+      if(!(o.isMesh||o.isSkinnedMesh)) return;
+      o.castShadow=false; o.receiveShadow=false; o.frustumCulled=false;
+      const n=(o.name||'').toLowerCase();
+      if(n.includes('visor')){ o.material=visor; return; }
+      const g=o.geometry;
+      if(!g.attributes.position){ o.material=suit; return; }
+      const pos=g.attributes.position;
+      const idx=g.index?g.index.array:null;
+      const count=idx?idx.length:pos.count;
+      // تصنيف بالعظام: الدراعين و الرجلين كحلي
+      const navyBones=new Set(['LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand',
+        'LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot','LeftToeBase','RightToeBase']);
+      const bones=(o.skeleton&&o.skeleton.bones)||[];
+      const navyIdx=new Set();
+      bones.forEach((b,i)=>{
+        const nm=(b.name||'').replace(/[^A-Za-z]/g,'');
+        for(const target of navyBones){ if(nm.endsWith(target)){ navyIdx.add(i); break; } }
+      });
+      window.__navyBones=navyIdx.size;
+      const si=g.attributes.skinIndex, sw=g.attributes.skinWeight;
+      const redI=[], navyI=[];
+      const triIsNavy=(a,b,c)=>{
+        if(!si||!sw) return false;
+        let navy=0, total=0;
+        for(const vi of [a,b,c]){
+          const wv=[sw.getX(vi),sw.getY(vi),sw.getZ(vi),sw.getW(vi)];
+          const iv=[si.getX(vi),si.getY(vi),si.getZ(vi),si.getW(vi)];
+          for(let k=0;k<4;k++){
+            const w=wv[k];
+            if(w<=0) continue;
+            total+=w;
+            if(navyIdx.has(iv[k])) navy+=w;
+          }
+        }
+        return total>0 && (navy/total)>0.5;
+      };
+      for(let i=0;i<count;i+=3){
+        const a=idx?idx[i]:i, b=idx?idx[i+1]:i+1, c=idx?idx[i+2]:i+2;
+        if(triIsNavy(a,b,c)) navyI.push(a,b,c); else redI.push(a,b,c);
       }
+      const merged=new Uint32Array(redI.length+navyI.length);
+      merged.set(redI,0); merged.set(navyI,redI.length);
+      g.setIndex(new THREE.BufferAttribute(merged,1));
+      g.clearGroups();
+      g.addGroup(0,redI.length,0);
+      g.addGroup(redI.length,navyI.length,1);
+      o.material=[suit,navy];
     });
+    // عيون الماسك: بيضا كبيرة على عظمة الراس
+    this._addEyes();
     // لمعة على الأطراف السفلية: نلون جزء من الجسم بالكحلي عبر طبقة إضافية مش ممكن، فنسيبها حمرا
     // ضبط المقاس: الطول ١.٧٨ و القدمين على الأرض
     const box=new THREE.Box3().setFromObject(root);
     const size=new THREE.Vector3(); box.getSize(size);
     window.__heroSize=[size.x.toFixed(2),size.y.toFixed(2),size.z.toFixed(2)];
-    root.scale.setScalar(1.0);
+    root.scale.set(0.84,1.0,0.84);
     root.rotation.y=Math.PI;
     this.model=root;
     this.group.remove(this.fallback);
@@ -81,12 +123,35 @@ export class Hero{
     if(this.actions.Idle) this.actions.Idle.setEffectiveWeight(1);
 
     this.bones={};
-    root.traverse(o=>{ if(o.isBone) this.bones[(o.name||'').replace('mixamorig:','')]=o; });
+    const wanted=['Hips','Spine','Spine1','Spine2','Neck','Head','RightArm','RightForeArm','RightHand',
+      'LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','RightUpLeg','RightLeg','RightFoot'];
+    root.traverse(o=>{
+      if(!o.isBone) return;
+      const nm=(o.name||'').replace(/[^A-Za-z]/g,'');
+      for(const w of wanted){ if(nm.endsWith(w)){ if(!this.bones[w]) this.bones[w]=o; } }
+    });
     this.baseQ={};
     for(const k in this.bones) this.baseQ[k]=this.bones[k].quaternion.clone();
 
     this.ready=true;
     this._applyMode('idle',0,0,true);
+  }
+
+  _addEyes(){
+    const head=this.bones&&this.bones.Head;
+    if(!head) return;
+    const white=new THREE.MeshBasicMaterial({color:0xf2ffff});
+    const dark=new THREE.MeshBasicMaterial({color:0x0a0d14});
+    const g=new THREE.Group();
+    [-1,1].forEach(s2=>{
+      const rim=new THREE.Mesh(new THREE.CircleGeometry(0.062,14),dark);
+      rim.scale.set(1,1.35,1); rim.position.set(s2*0.062,0.03,0.135); rim.rotation.z=s2*0.35;
+      g.add(rim);
+      const eye=new THREE.Mesh(new THREE.CircleGeometry(0.05,14),white);
+      eye.scale.set(1,1.38,1); eye.position.set(s2*0.062,0.03,0.142); eye.rotation.z=s2*0.35;
+      g.add(eye);
+    });
+    head.add(g);
   }
 
   setPose(name){ this.mode=name; }
