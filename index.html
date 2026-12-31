@@ -22,6 +22,8 @@
     color:#dffff5;font-size:16px;cursor:pointer;font-family:inherit;transition:.15s;min-width:190px}
   .btn:hover{background:rgba(92,242,192,.2);box-shadow:0 0 18px rgba(92,242,192,.35)}
   .btn.ghost{border-color:rgba(255,255,255,.22);color:#b9c9c6;background:transparent}
+  .qbtn{min-width:110px;padding:8px 16px;font-size:14px}
+  .qbtn.on{border-color:var(--mint);color:#e9fff9;background:rgba(92,242,192,.16)}
   .row{margin-top:26px;display:flex;flex-wrap:wrap;justify-content:center}
   #bar{width:min(420px,70vw);height:2px;background:rgba(255,255,255,.12);margin-top:26px;overflow:hidden}
   #barFill{height:100%;width:0;background:var(--mint);box-shadow:0 0 12px var(--mint);transition:width .25s}
@@ -84,6 +86,11 @@
     <button class="btn ghost" id="ctrlBtn">التحكم</button>
     <button class="btn ghost" id="creditsBtn">Credits</button>
   </div>
+  <div class="row" style="margin-top:10px">
+    <span style="align-self:center;color:#7fa89f;font-size:13px;margin-left:10px">الجودة:</span>
+    <button class="btn ghost qbtn" data-q="low">منخفض</button>
+    <button class="btn ghost qbtn" data-q="medium">متوسط</button>
+  </div>
 </div>
 
 <!-- controls -->
@@ -120,6 +127,8 @@
     <h2>وقفة</h2>
     <div style="margin-top:10px"><button class="btn" id="resumeBtn">كمّل</button></div>
     <div><button class="btn ghost" id="restartBtn">من الأول</button></div>
+    <div style="margin-top:18px;color:#7fa89f;font-size:13px">الجودة</div>
+    <div><button class="btn ghost qbtn" data-q="low">منخفض</button><button class="btn ghost qbtn" data-q="medium">متوسط</button></div>
   </div>
 </div>
 
