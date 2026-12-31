@@ -269,6 +269,7 @@ export function finishGame(title,text){
   el('hud').classList.remove('on');
 }
 window.__finishGame=finishGame;
+window.__audio=A;
 window.__game={get player(){return player;},get story(){return story;},get city(){return city;}};
 
 addEventListener('resize',()=>{
