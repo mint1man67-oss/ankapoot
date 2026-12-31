@@ -40,7 +40,7 @@ export class Hero{
     this.fallback.position.y=0.95; this.group.add(this.fallback);
 
     const loader=new GLTFLoader();
-    loader.load('models/soldier.glb',
+    loader.load('models/Xbot.glb',
       (gltf)=>{ try{ this._setup(gltf); }catch(e){ console.warn('hero setup',e); } },
       undefined,
       (err)=>{ console.warn('hero load failed', err); });
@@ -63,7 +63,7 @@ export class Hero{
       const count=idx?idx.length:pos.count;
       // تصنيف بالعظام: الدراعين و الرجلين كحلي
       const navyBones=new Set(['LeftArm','RightArm','LeftForeArm','RightForeArm','LeftHand','RightHand',
-        'LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot','LeftToeBase','RightToeBase']);
+        'LeftUpLeg','RightUpLeg','LeftLeg','RightLeg','LeftFoot','RightFoot','LeftToeBase','RightToeBase','Hips']);
       const bones=(o.skeleton&&o.skeleton.bones)||[];
       const navyIdx=new Set();
       bones.forEach((b,i)=>{
@@ -100,15 +100,13 @@ export class Hero{
       g.addGroup(redI.length,navyI.length,1);
       o.material=[suit,navy];
     });
-    // عيون الماسك: بيضا كبيرة على عظمة الراس
-    this._addEyes();
     // لمعة على الأطراف السفلية: نلون جزء من الجسم بالكحلي عبر طبقة إضافية مش ممكن، فنسيبها حمرا
     // ضبط المقاس: الطول ١.٧٨ و القدمين على الأرض
     const box=new THREE.Box3().setFromObject(root);
     const size=new THREE.Vector3(); box.getSize(size);
     window.__heroSize=[size.x.toFixed(2),size.y.toFixed(2),size.z.toFixed(2)];
-    root.scale.set(0.84,1.0,0.84);
-    root.rotation.y=Math.PI;
+    root.scale.set(0.92,1.0,0.92);
+    root.rotation.y=0;
     this.model=root;
     this.group.remove(this.fallback);
     this.group.add(root);
@@ -119,8 +117,9 @@ export class Hero{
       const a=this.mixer.clipAction(clip);
       a.setEffectiveWeight(0); a.play();
       this.actions[clip.name]=a;
+      this.actions[clip.name.toLowerCase()]=a;
     });
-    if(this.actions.Idle) this.actions.Idle.setEffectiveWeight(1);
+    if(this.actions.idle) this.actions.idle.setEffectiveWeight(1);
 
     this.bones={};
     const wanted=['Hips','Spine','Spine1','Spine2','Neck','Head','RightArm','RightForeArm','RightHand',
@@ -132,26 +131,81 @@ export class Hero{
     });
     this.baseQ={};
     for(const k in this.bones) this.baseQ[k]=this.bones[k].quaternion.clone();
+    // نحيف: نضيّق الكتفين و الصدر ١٢٪
+    ['Spine1','Spine2'].forEach(k=>{ const b=this.bones[k]; if(b){ b.scale.x*=0.88; b.scale.z*=0.94; } });
+    if(this.bones.Hips){ this.bones.Hips.scale.x*=0.9; this.bones.Hips.scale.z*=0.9; }
+    if(this.bones.Head){ this.bones.Head.scale.multiplyScalar(1.1); }
+    root.updateMatrixWorld(true);
 
+    this._addMask();
+    try{ this._addEmblem(); }catch(e){ window.__emblemErr=String(e); }
     this.ready=true;
     this._applyMode('idle',0,0,true);
   }
 
-  _addEyes(){
+  _addMask(){
     const head=this.bones&&this.bones.Head;
     if(!head) return;
-    const white=new THREE.MeshBasicMaterial({color:0xf2ffff});
-    const dark=new THREE.MeshBasicMaterial({color:0x0a0d14});
-    const g=new THREE.Group();
-    [-1,1].forEach(s2=>{
-      const rim=new THREE.Mesh(new THREE.CircleGeometry(0.062,14),dark);
-      rim.scale.set(1,1.35,1); rim.position.set(s2*0.062,0.03,0.135); rim.rotation.z=s2*0.35;
-      g.add(rim);
-      const eye=new THREE.Mesh(new THREE.CircleGeometry(0.05,14),white);
-      eye.scale.set(1,1.38,1); eye.position.set(s2*0.062,0.03,0.142); eye.rotation.z=s2*0.35;
-      g.add(eye);
+    this.group.updateMatrixWorld(true);
+    // خامة الماسك: أحمر + عينين بيضا كبيرتين (مرسومين على النصين عشان الاتجاه)
+    const W=512,H=256,c=document.createElement('canvas'); c.width=W; c.height=H;
+    const g2=c.getContext('2d');
+    g2.fillStyle='#b81f28'; g2.fillRect(0,0,W,H);
+    // خيوط العنكبوت على القناع
+    g2.strokeStyle='rgba(20,6,8,0.55)'; g2.lineWidth=2.4;
+    for(let i=0;i<=8;i++){ const x=i*W/8; g2.beginPath(); g2.moveTo(x,0); g2.lineTo(x,H); g2.stroke(); }
+    for(let i=1;i<6;i++){ const y=i*H/6; g2.beginPath(); g2.moveTo(0,y); g2.lineTo(W,y); g2.stroke(); }
+    const drawEyes=(cx)=>{
+      [-1,1].forEach(side=>{
+        g2.save();
+        g2.translate(cx+side*44,134); g2.rotate(side*0.30);
+        g2.fillStyle='#0a0d14';
+        g2.beginPath(); g2.ellipse(0,0,52,36,0,0,Math.PI*2); g2.fill();
+        g2.fillStyle='#ffffff';
+        g2.beginPath(); g2.ellipse(0,0,44,28,0,0,Math.PI*2); g2.fill();
+        g2.restore();
+      });
+    };
+    drawEyes(W*0.25); drawEyes(W*0.75);
+    const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+    const mat=new THREE.MeshStandardMaterial({map:tex,emissive:0xffffff,emissiveMap:tex,emissiveIntensity:0.6,roughness:0.5,metalness:0.0});
+    const geo=new THREE.SphereGeometry(0.125,20,16);
+    const mask=new THREE.Mesh(geo,mat);
+    const hp=head.getWorldPosition(new THREE.Vector3());
+    const fwdW=new THREE.Vector3(0,0,1).applyQuaternion(this.model.getWorldQuaternion(new THREE.Quaternion()));
+    const localPos=head.worldToLocal(hp.clone().add(new THREE.Vector3(0,0.112,0)).addScaledVector(fwdW,0.012));
+    mask.position.copy(localPos);
+    const ws=head.getWorldScale(new THREE.Vector3());
+    const R=0.14; // نصف قطر الماسك بالمتر في عالم اللعبة
+    mask.scale.set(R/0.125/ws.x, R*1.24/0.125/ws.y, R*1.03/0.125/ws.z);
+    head.add(mask);
+    this.maskMesh=mask;
+    this._addEmblem();
+  }
+
+  _addEmblem(){
+    const root=this.model; if(!root||this.emblem) return;
+    const c=document.createElement('canvas'); c.width=c.height=256;
+    const g=c.getContext('2d');
+    g.fillStyle='#12060a'; g.strokeStyle='#12060a'; g.lineWidth=8; g.lineCap='round';
+    g.beginPath(); g.ellipse(128,96,18,26,0,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(128,146,25,32,0,0,Math.PI*2); g.fill();
+    g.beginPath(); g.ellipse(128,52,13,15,0,0,Math.PI*2); g.fill();
+    const legs=[[-1,-1],[-1,-0.3],[-1,0.4],[-1,1.1]];
+    legs.forEach(([sx,dy],i)=>{
+      [1,-1].forEach(dir=>{
+        g.beginPath(); g.moveTo(128+dir*16,92+dy*16);
+        g.quadraticCurveTo(128+dir*64,72+dy*36+i*6,128+dir*92,52+dy*62+i*10);
+        g.stroke();
+      });
     });
-    head.add(g);
+    const tex=new THREE.CanvasTexture(c); tex.colorSpace=THREE.SRGBColorSpace;
+    const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,depthWrite:false,side:THREE.DoubleSide});
+    const plane=new THREE.Mesh(new THREE.PlaneGeometry(1,1),mat);
+    plane.position.set(0,1.30,0.115);
+    plane.scale.set(0.21,0.21,0.21);
+    root.add(plane);
+    this.emblem=plane;
   }
 
   setPose(name){ this.mode=name; }
@@ -205,11 +259,11 @@ export class Hero{
     const ground=(mode==='idle'||mode==='run');
     const setW=(name,w)=>{ if(a[name]) a[name].setEffectiveWeight(w); };
     if(ground){
-      setW('Idle', idleW*(mode==='idle'?1:0.25));
-      setW('Walk', mode==='run'?Math.min(1,Math.max(0,1-runW*0.7)):idleW*0.5);
-      setW('Run', mode==='run'?runW:0);
+      setW('idle', idleW*(mode==='idle'?1:0.25));
+      setW('walk', mode==='run'?Math.min(1,Math.max(0,1-runW*0.7)):idleW*0.5);
+      setW('run', mode==='run'?runW:0);
     } else {
-      setW('Idle',0.15); setW('Walk',0); setW('Run',0);
+      setW('idle',0.15); setW('walk',0); setW('run',0);
     }
     // طبقة الأوضاع اليدوية
     const pose=this._poseFor(mode==='run'?'none':mode);
