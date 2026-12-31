@@ -634,14 +634,27 @@ export function buildCity(scene, opts={}){
   heads.frustumCulled=false; tails.frustumCulled=false;
   group.add(heads,tails);
 
-  const pedGeo=new THREE.CapsuleGeometry(0.22,0.85,3,7);
-  const NPED=PEDS?90:0;
-  const peds=new THREE.InstancedMesh(pedGeo,new THREE.MeshStandardMaterial({color:0xb3aa9e,roughness:.9}),NPED);
+  const pedGeo=new THREE.CapsuleGeometry(0.21,0.92,3,7);
+  const NPED=PEDS?110:0;
+  const peds=new THREE.InstancedMesh(pedGeo,new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9}),NPED);
+  // المشي على خط الرصيف حوالين البلوك
+  const PH=BLOCK/2+WW/2, PL=2*PH, PP=4*PL;
+  const ringPt=(s,out)=>{
+    s=((s%PP)+PP)%PP;
+    if(s<PL){ out.x=-PH+s; out.z=-PH; }
+    else if(s<2*PL){ out.x=PH; out.z=-PH+(s-PL); }
+    else if(s<3*PL){ out.x=PH-(s-2*PL); out.z=PH; }
+    else { out.x=-PH; out.z=PH-(s-3*PL); }
+    return out;
+  };
+  const PEDCOL=[0x2f3b52,0x7d8794,0xb3aa9e,0x6b2f2f,0xd9d4c8,0x27404a,0x8a6a3a,0x3a3a44];
   const pedData=[];
   for(let i=0;i<NPED;i++){
     const bx=Math.floor(rand(-R,R+1)), bz=Math.floor(rand(-R,R+1));
-    pedData.push({x:bx*CELL+rand(-BLOCK/2,BLOCK/2),z:bz*CELL+rand(-BLOCK/2,BLOCK/2),a:rand(0,6.28),s:rand(0.8,1.6),p:Math.random()*10});
+    pedData.push({cx:bx*CELL,cz:bz*CELL,s:rand(0,PP),d:Math.random()<0.5?1:-1,v:rand(0.75,1.45),p:Math.random()*10,sc:rand(0.92,1.12)});
+    peds.setColorAt(i,new THREE.Color(PEDCOL[(Math.random()*PEDCOL.length)|0]));
   }
+  if(peds.instanceColor) peds.instanceColor.needsUpdate=true;
   group.add(peds);
 
   // ===== مآذن بعيدة (مدمجة) =====
@@ -904,19 +917,18 @@ export function buildCity(scene, opts={}){
     cars.instanceMatrix.needsUpdate=true; cabs.instanceMatrix.needsUpdate=true; glows.instanceMatrix.needsUpdate=true;
     heads.instanceMatrix.needsUpdate=true; tails.instanceMatrix.needsUpdate=true; wheels.instanceMatrix.needsUpdate=true; roofs.instanceMatrix.needsUpdate=true;
     // ناس
+    const pp={x:0,z:0}, pp2={x:0,z:0};
     for(let i=0;i<NPED&&PEDS;i++){
       const p=pedData[i];
-      p.a+=Math.sin(t*0.4+p.p)*0.02;
-      p.x+=Math.cos(p.a)*p.s*dt; p.z+=Math.sin(p.a)*p.s*dt;
-      if(heroPos){
-        const dx=p.x-heroPos.x, dz=p.z-heroPos.z;
-        if(Math.hypot(dx,dz)>90){
-          const ang=rand(0,6.28), rr=rand(12,55);
-          p.x=heroPos.x+Math.cos(ang)*rr; p.z=heroPos.z+Math.sin(ang)*rr;
-        }
-      }
-      dummy2.position.set(p.x,0.72,p.z); dummy2.rotation.set(0,-p.a+Math.PI/2,0);
-      dummy2.scale.set(1,1,1); dummy2.updateMatrix(); peds.setMatrixAt(i,dummy2.matrix);
+      p.s+=p.d*p.v*dt;
+      ringPt(p.s,pp); ringPt(p.s+0.6*p.d,pp2);
+      const wx=p.cx+pp.x, wz=p.cz+pp.z;
+      const ang=Math.atan2(pp2.z-pp.z,pp2.x-pp.x);
+      const bob=Math.abs(Math.sin(t*3.1+p.p))*0.035;
+      dummy2.position.set(wx,0.78+bob,wz);
+      dummy2.rotation.set(0,-ang+Math.PI/2,0);
+      dummy2.scale.set(p.sc,p.sc,p.sc);
+      dummy2.updateMatrix(); peds.setMatrixAt(i,dummy2.matrix);
     }
     peds.instanceMatrix.needsUpdate=true;
   }
