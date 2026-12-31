@@ -339,8 +339,8 @@ function loop(){
   // كاميرا
   const back=new THREE.Vector3(-Math.sin(player?player.heading:0),0,-Math.cos(player?player.heading:0));
   const spd=player?player.vel.length():0;
-  const dist=4.3+Math.min(3.0,spd*0.065);
-  const height=2.0+Math.min(1.1,spd*0.012);
+  const dist=3.6+Math.min(1.9,spd*0.045);
+  const height=1.9+Math.min(0.9,spd*0.010);
   const goal=tmpV.copy(player?player.pos:new THREE.Vector3()).addScaledVector(back,dist).add(new THREE.Vector3(0,height,0));
   const k=1-Math.exp(-(player&&player.mode==='swing'?7.5:9.5)*dt);
   camPos.lerp(goal,k);
@@ -357,14 +357,14 @@ function loop(){
       for(let i=1;i<=STEPS;i++){
         const t=L*i/STEPS;
         const px=camEye.x+camDir.x*t, py=camEye.y+camDir.y*t, pz=camEye.z+camDir.z*t;
-        if(py<0.45){ hit=Math.max(1.4,t-0.5); break; }
+        if(py<0.45){ hit=Math.max(2.2,t-0.5); break; }
         let inside=false;
         const nearB=city.near(px,pz);
         for(let j=0;j<nearB.length;j++){
           const b=nearB[j];
           if(py<b.h+0.8&&Math.abs(px-b.x)<b.w*0.5+0.6&&Math.abs(pz-b.z)<b.d*0.5+0.6){ inside=true; break; }
         }
-        if(inside){ hit=Math.max(1.4,t-0.7); break; }
+        if(inside){ hit=Math.max(2.2,t-0.7); break; }
       }
       if(hit<L-0.02){
         camera.position.copy(camEye).addScaledVector(camDir,hit);
@@ -392,7 +392,7 @@ function loop(){
   }
   const roll=-input.left*0.03+input.right*0.03;
   camera.rotateZ(roll);
-  const targetFov=62+Math.min(23,spd*0.42);
+  const targetFov=60+Math.min(13,spd*0.26);
   camera.fov+=(targetFov-camera.fov)*Math.min(1,dt*3);
   camera.updateProjectionMatrix();
 
