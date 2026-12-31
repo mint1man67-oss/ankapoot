@@ -130,6 +130,7 @@ export function buildCity(scene, opts={}){
   const NSIGNS=opts.signs===undefined?70:opts.signs;
   const DISTANT=opts.distant!==false;
   const FOGON=opts.fog!==false; // عدد البلوكات في كل اتجاه
+  let civicMesh=null, cableLines=null;
   const buildings=[]; const extras=[];      // {x,z,w,d,h,top}
   const group=new THREE.Group(); scene.add(group);
 
@@ -664,7 +665,7 @@ export function buildCity(scene, opts={}){
   if(civicGeos.length){
     const cm=new THREE.Mesh(mergeGeometries(civicGeos,false),
       new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88,metalness:.04,side:THREE.DoubleSide}));
-    cm.frustumCulled=true; group.add(cm);
+    cm.frustumCulled=true; group.add(cm); civicMesh=cm;
   }
 
   // أسلاك و حبال معلقة بين المباني
@@ -690,7 +691,7 @@ export function buildCity(scene, opts={}){
       const g=new THREE.BufferGeometry();
       g.setAttribute('position',new THREE.Float32BufferAttribute(pts,3));
       const l=new THREE.LineSegments(g,new THREE.LineBasicMaterial({color:0x14161c,transparent:true,opacity:0.75}));
-      l.frustumCulled=true; group.add(l);
+      l.frustumCulled=true; group.add(l); cableLines=l;
     }
   }
 
@@ -797,6 +798,8 @@ export function buildCity(scene, opts={}){
     cars.count=low?Math.min(14,NCARS):NCARS;
     cabs.count=low?Math.min(14,NCARS):NCARS;
     poolM.visible=!low;
+    if(civicMesh) civicMesh.visible=true; // البلكونات و أبراج الحمام بتفضل — هي طابع المدينة
+    if(cableLines) cableLines.visible=!low;
     scene.fog=low?null:new THREE.FogExp2(0x111a28,0.0072);
   }
   return {group, buildings, near, update, R, CELL, BLOCK, setQuality, peds, cars, cabs, signGroup};
