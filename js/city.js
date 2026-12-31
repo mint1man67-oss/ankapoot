@@ -40,6 +40,34 @@ function facadeTexture(base){
   return t;
 }
 
+function cementTexture(){
+  const S=256, cv=document.createElement('canvas'); cv.width=cv.height=S;
+  const g=cv.getContext('2d');
+  g.fillStyle='#41444a'; g.fillRect(0,0,S,S);
+  for(let i=0;i<5000;i++){
+    const v=Math.random();
+    g.fillStyle=v>0.5?`rgba(255,255,255,${Math.random()*0.06})`:`rgba(0,0,0,${Math.random()*0.12})`;
+    g.fillRect(Math.random()*S,Math.random()*S,2+Math.random()*3,2+Math.random()*3);
+  }
+  // بقع و شقوق
+  for(let i=0;i<14;i++){
+    g.fillStyle=`rgba(20,20,24,${0.10+Math.random()*0.18})`;
+    g.beginPath(); g.ellipse(Math.random()*S,Math.random()*S,8+Math.random()*26,6+Math.random()*20,Math.random()*3,0,Math.PI*2); g.fill();
+  }
+  g.strokeStyle='rgba(15,15,18,0.35)'; g.lineWidth=1.6;
+  for(let i=0;i<6;i++){
+    g.beginPath(); let x=Math.random()*S,y=Math.random()*S; g.moveTo(x,y);
+    for(let k=0;k<4;k++){ x+=(Math.random()-0.5)*40; y+=(Math.random()-0.5)*40; g.lineTo(x,y); }
+    g.stroke();
+  }
+  // فواصل الصبة
+  g.strokeStyle='rgba(25,26,30,0.55)'; g.lineWidth=2;
+  g.strokeRect(0,0,S,S);
+  const t2=new THREE.CanvasTexture(cv);
+  t2.wrapS=t2.wrapT=THREE.RepeatWrapping; t2.colorSpace=THREE.SRGBColorSpace; t2.anisotropy=1;
+  return t2;
+}
+
 function signTexture(text, color, bg){
   const W=512,H=160,c=document.createElement('canvas'); c.width=W; c.height=H;
   const g=c.getContext('2d');
@@ -72,7 +100,7 @@ export function buildCity(scene, opts={}){
   const NSIGNS=opts.signs===undefined?26:opts.signs;
   const DISTANT=opts.distant!==false;
   const FOGON=opts.fog!==false; // عدد البلوكات في كل اتجاه
-  const buildings=[];      // {x,z,w,d,h,top}
+  const buildings=[]; const extras=[];      // {x,z,w,d,h,top}
   const group=new THREE.Group(); scene.add(group);
 
   // ===== الأرض =====
@@ -93,9 +121,23 @@ export function buildCity(scene, opts={}){
     for(let k=0;k<n;k++){
       const w=rand(11,Math.min(22,inner*1.5)), d=rand(11,Math.min(22,inner*1.5));
       const ox=rand(-inner+w/2+1,inner-w/2-1), oz=rand(-inner+d/2+1,inner-d/2-1);
-      const floors=Math.round(rand(6,12));
+      // ارتفاعات متنوعة: برج عالي في النص، متوسط في الوسط، بيوت قصيرة على الأطراف
+      const dist=Math.max(Math.abs(bx),Math.abs(bz));
+      let floors;
+      if(dist<=2) floors=Math.round(rand(12,26));
+      else if(dist<=4) floors=Math.round(rand(7,16));
+      else floors=Math.round(rand(3,10));
+      if(Math.random()<0.08) floors+=Math.round(rand(10,18));
       const h=floors*3+rand(0.5,1.5);
-      buildings.push({x:cx+ox,z:cz+oz,w,d,h,top:h,c:pick(FACADES),floors});
+      const b={x:cx+ox,z:cz+oz,w,d,h,top:h,c:pick(FACADES),floors};
+      buildings.push(b);
+      // تنويع الأسطح: دور زيادة أصغر (setback) أو برج/سباير
+      if(Math.random()<0.4){
+        extras.push({x:b.x+rand(-1.5,1.5),z:b.z+rand(-1.5,1.5),w:w*rand(0.5,0.72),d:d*rand(0.5,0.72),y0:h,h:rand(3,9),c:b.c});
+      }
+      if(Math.random()<0.14){
+        extras.push({x:b.x+rand(-2,2),z:b.z+rand(-2,2),w:rand(1.6,2.6),d:rand(1.6,2.6),y0:h+(Math.random()<0.5?0:rand(0,6)),h:rand(6,16),c:b.c});
+      }
     }
   }
 
@@ -112,6 +154,15 @@ export function buildCity(scene, opts={}){
     geo.translate(b.x, b.h/2, b.z);
     (byColor[b.c]=byColor[b.c]||[]).push(geo);
   }
+  for(const e of extras){
+    const geo=new THREE.BoxGeometry(e.w,e.h,e.d);
+    const uv=geo.attributes.uv;
+    const sx=Math.max(1,Math.round(e.w/3.1)), sy=Math.max(1,Math.round(e.h/3.0));
+    for(let i=0;i<uv.count;i++){ uv.setXY(i, uv.getX(i)*sx/2, uv.getY(i)*sy/2); }
+    for(let i=8;i<16;i++) uv.setXY(i, 0.006, 0.006);
+    geo.translate(e.x, e.y0+e.h/2, e.z);
+    (byColor[e.c]=byColor[e.c]||[]).push(geo);
+  }
   for(const col in byColor){
     const merged=mergeGeometries(byColor[col],false);
     const tex=facadeTexture(col);
@@ -122,6 +173,23 @@ export function buildCity(scene, opts={}){
     const m=new THREE.Mesh(merged,mat); m.frustumCulled=true; group.add(m);
   }
 
+  // ===== أرضية الأسطح: أسمنت رمادي غامق (mesh واحد لكل المدينة) =====
+  const roofGeos=[];
+  const addRoof=(x,z,w,d,y)=>{
+    const g=new THREE.PlaneGeometry(w,d);
+    const uv=g.attributes.uv;
+    for(let i=0;i<uv.count;i++) uv.setXY(i, uv.getX(i)*w/4, uv.getY(i)*d/4);
+    g.rotateX(-Math.PI/2); g.translate(x,y+0.03,z);
+    roofGeos.push(g);
+  };
+  for(const b of buildings) addRoof(b.x,b.z,b.w,b.d,b.h);
+  for(const e of extras) addRoof(e.x,e.z,e.w,e.d,e.y0+e.h);
+  if(roofGeos.length){
+    const rm=new THREE.Mesh(mergeGeometries(roofGeos,false),
+      new THREE.MeshStandardMaterial({map:cementTexture(),roughness:0.96,metalness:0.0}));
+    rm.frustumCulled=true; group.add(rm);
+  }
+
   // ===== الأسطح: خزانات, تكييفات, أطباق دش, حواجز =====
   const tankGeo=new THREE.CylinderGeometry(0.85,0.85,1.5,8);
   const acGeo=new THREE.BoxGeometry(0.9,0.7,0.55);
@@ -130,6 +198,65 @@ export function buildCity(scene, opts={}){
   const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0xb9c0c6,roughness:.75}),buildings.length);
   const acs=new THREE.InstancedMesh(acGeo,new THREE.MeshStandardMaterial({color:0x8b9299,roughness:.7}),buildings.length*2);
   const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0xd9dde0,roughness:.6,side:THREE.DoubleSide}),buildings.length);
+  // فتحة سلم + ماسورة + حبل غسيل
+  const pd=new THREE.Object3D();
+  const hatchGeo=new THREE.BoxGeometry(1.3,0.55,1.3);
+  const hatchMat=new THREE.MeshStandardMaterial({color:0x2f3238,roughness:.85});
+  const hatches=new THREE.InstancedMesh(hatchGeo,hatchMat,buildings.length);
+  const pipeGeo=new THREE.CylinderGeometry(0.13,0.13,2.6,8);
+  const pipeMat=new THREE.MeshStandardMaterial({color:0x6b6f74,roughness:.7,metalness:.35});
+  const pipes=new THREE.InstancedMesh(pipeGeo,pipeMat,buildings.length);
+  let hi=0,pi2=0;
+  const clothGeos=[];
+  for(const b of buildings){
+    if(hi<buildings.length){
+      pd.position.set(b.x+rand(-b.w/4,b.w/4),b.h+0.28,b.z+rand(-b.d/4,b.d/4));
+      pd.rotation.set(0,rand(0,3),0); pd.scale.setScalar(1); pd.updateMatrix();
+      hatches.setMatrixAt(hi++,pd.matrix);
+    }
+    if(pi2<buildings.length){
+      pd.position.set(b.x+(Math.random()<0.5?-1:1)*(b.w/2-0.5),b.h+1.3,b.z+rand(-b.d/3,b.d/3));
+      pd.rotation.set(0,0,0); pd.scale.setScalar(1); pd.updateMatrix();
+      pipes.setMatrixAt(pi2++,pd.matrix);
+    }
+    // حبل غسيل: عمودين + حبل + هدوم
+    if(Math.random()<0.45){
+      const len=rand(3.2,6.0), ang=rand(0,3.14);
+      const cx2=b.x+rand(-b.w/4,b.w/4), cz2=b.z+rand(-b.d/4,b.d/4);
+      const dx=Math.cos(ang)*len/2, dz=Math.sin(ang)*len/2;
+      const hy=b.h+1.5;
+      const post=(px,pz)=>{ const g=new THREE.BoxGeometry(0.09,1.5,0.09); g.translate(px,hy,pz); clothGeos.push([g,0x8a8f96]); };
+      post(cx2-dx,cz2-dz); post(cx2+dx,cz2+dz);
+      const rope=new THREE.BoxGeometry(len,0.03,0.03); rope.rotateY(-ang); rope.translate(cx2,hy,cz2); clothGeos.push([rope,0xd8d2c2]);
+      const nCloth=1+((Math.random()*3)|0);
+      for(let q=0;q<nCloth;q++){
+        const f=rand(-0.38,0.38);
+        const cg=new THREE.PlaneGeometry(rand(0.5,0.85),rand(0.7,1.15));
+        cg.translate(cx2+dx*f*2,hy-0.6,cz2+dz*f*2);
+        clothGeos.push([cg,[0xc9d6e2,0xd9c9c9,0xbfd8bf,0xe2dcc4][(Math.random()*4)|0]]);
+      }
+    }
+  }
+  hatches.count=hi; pipes.count=pi2;
+  group.add(hatches); group.add(pipes);
+  if(clothGeos.length){
+    const parts=[];
+    for(const [g,col] of clothGeos){
+      const gg=g.toNonIndexed?g.toNonIndexed():g;
+      const n=gg.attributes.position.count;
+      const arr=new Float32Array(n*3);
+      const cc=new THREE.Color(col);
+      for(let i=0;i<n;i++){ arr[i*3]=cc.r; arr[i*3+1]=cc.g; arr[i*3+2]=cc.b; }
+      gg.setAttribute('color',new THREE.BufferAttribute(arr,3));
+      if(gg.attributes.uv) gg.deleteAttribute('uv');
+      if(gg.attributes.normal) gg.deleteAttribute('normal');
+      parts.push(gg);
+    }
+    const merged=mergeGeometries(parts,false);
+    const cm=new THREE.Mesh(merged,new THREE.MeshStandardMaterial({vertexColors:true,roughness:.85,metalness:.05,side:THREE.DoubleSide}));
+    cm.frustumCulled=true; group.add(cm);
+  }
+
   const pars=[];
   const dummy=new THREE.Object3D();
   let ti=0,ai=0,di=0;
