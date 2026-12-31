@@ -130,6 +130,52 @@ export function missionChime(){
   });
 }
 
+// ===== أصوات الحوار (ملفات wav) =====
+const voiceBuf={};
+let voiceSources=[];
+export async function preloadVoices(names){
+  if(!ctx) return 0;
+  let n=0;
+  for(const name of names){
+    if(voiceBuf[name]) continue;
+    try{
+      const r=await fetch('audio/'+name+'.wav');
+      if(!r.ok) continue;
+      const ab=await r.arrayBuffer();
+      voiceBuf[name]=await ctx.decodeAudioData(ab);
+      n++;
+    }catch(e){}
+  }
+  return n;
+}
+export function voiceReady(name){ return !!voiceBuf[name]; }
+export function playVoice(name, radio, vol){
+  if(!ctx||!voiceBuf[name]) return 0;
+  const b=voiceBuf[name];
+  const src=ctx.createBufferSource(); src.buffer=b;
+  const g=ctx.createGain(); g.gain.value=(vol===undefined?1:vol);
+  let node=src;
+  if(radio){
+    const hp=ctx.createBiquadFilter(); hp.type='highpass'; hp.frequency.value=430;
+    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=3100;
+    const pk=ctx.createBiquadFilter(); pk.type='peaking'; pk.frequency.value=1900; pk.gain.value=5;
+    src.connect(hp); hp.connect(lp); lp.connect(pk); node=pk;
+    const ns=ctx.createBufferSource(); ns.buffer=noiseBufs.white; ns.loop=true;
+    const nf=ctx.createBiquadFilter(); nf.type='bandpass'; nf.frequency.value=2300; nf.Q.value=0.7;
+    const ng=ctx.createGain(); ng.gain.value=0.025;
+    ns.connect(nf); nf.connect(ng); ng.connect(g);
+    ns.start(); ns.stop(ctx.currentTime+b.duration+0.15);
+    voiceSources.push(ns);
+  }
+  node.connect(g); g.connect(master);
+  src.start();
+  voiceSources.push(src);
+  return b.duration;
+}
+export function stopVoice(){
+  voiceSources.forEach(s=>{ try{ s.stop(); }catch(e){} });
+  voiceSources=[];
+}
 // صوت الراديو — بيستخدم أصوات المتصفح العربية لو موجودة، و الترجمة على الشاشة دايماً
 let arVoice=null, voicesReady=false;
 function pickVoice(){
@@ -156,5 +202,5 @@ export function speak(text, pitch=1.0, rate=1.0){
     speechSynthesis.speak(u);
   }catch(e){}
 }
-export function stopSpeech(){ try{ speechSynthesis.cancel(); }catch(e){} }
+export function stopSpeech(){ try{ speechSynthesis.cancel(); }catch(e){} stopVoice(); }
 export function audioReady(){ return started; }
