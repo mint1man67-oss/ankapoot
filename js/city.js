@@ -120,6 +120,12 @@ const SIGNS=[
   ['ورشة نجارة','#9ad0ff','rgba(0,12,26,.86)'],
   ['سوبر ماركت الأمانة','#ffe066','rgba(24,20,0,.86)'],
   ['بوفيه الشارع','#ff9f45','rgba(28,12,0,.86)'],
+  ['مخبز أبو شامة','#ffd9a0','rgba(28,18,0,.86)'],
+  ['حلاق السيدة','#9be7ff','rgba(0,16,24,.86)'],
+  ['مطعم البرنس','#ff7a45','rgba(30,8,0,.86)'],
+  ['قطع غيار سيارات','#c7ff6b','rgba(14,24,0,.86)'],
+  ['عيادة د. سمير','#b9c8ff','rgba(0,8,28,.86)'],
+  ['دهب الحسين','#ffe9a8','rgba(30,22,0,.86)'],
 ];
 
 function glowSpriteTex(){
@@ -135,7 +141,7 @@ export function buildCity(scene, opts={}){
   const DETAIL=opts.detail!==false;
   const PEDS=opts.peds!==false;
   const NCARS=opts.cars===undefined?44:opts.cars;
-  const NSIGNS=opts.signs===undefined?70:opts.signs;
+  const NSIGNS=opts.signs===undefined?88:opts.signs;
   const DISTANT=opts.distant!==false;
   const FOGON=opts.fog!==false; // عدد البلوكات في كل اتجاه
   let civicMesh=null, cableLines=null;
