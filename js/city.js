@@ -2,7 +2,7 @@ import * as THREE from './three.module.js';
 import { mergeGeometries } from './addons/utils/BufferGeometryUtils.js';
 
 const CELL=58, ROAD=15, BLOCK=CELL-ROAD;
-const FACADES=['#c9b79a','#a8a29a','#b98d6e','#9aa3a8','#c4a882','#8f7f72','#b7ada0','#a3866f'];
+const FACADES=['#c9b79a','#8e8a84','#b0705a','#7f8b93','#c4a882','#6f6259','#a89e92','#8a6f5c','#9d8f7e','#5f6b73'];
 const rand=(a,b)=>a+Math.random()*(b-a);
 const pick=a=>a[(Math.random()*a.length)|0];
 
@@ -75,7 +75,7 @@ export function buildCity(scene, opts={}){
   gg.fillStyle='#15171c'; gg.fillRect(0,0,512,512);
   for(let i=0;i<9000;i++){ gg.fillStyle=`rgba(255,255,255,${Math.random()*0.03})`; gg.fillRect(Math.random()*512,Math.random()*512,2,2); }
   const gt=new THREE.CanvasTexture(gc); gt.wrapS=gt.wrapT=THREE.RepeatWrapping; gt.repeat.set(60,60); gt.colorSpace=THREE.SRGBColorSpace;
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(CELL*2*(R+3),CELL*2*(R+3)), new THREE.MeshStandardMaterial({map:gt,roughness:0.95,color:0x9aa0a8}));
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(CELL*2*(R+3),CELL*2*(R+3)), new THREE.MeshStandardMaterial({map:gt,roughness:0.95,color:0xcfd6dc}));
   ground.rotation.x=-Math.PI/2; ground.position.y=0; group.add(ground);
 
   // ===== تقسيم البلوكات =====
@@ -183,7 +183,7 @@ export function buildCity(scene, opts={}){
   const poolGeo=new THREE.CircleGeometry(3.2,14);
   const poleMat=new THREE.MeshStandardMaterial({color:0x2b2f36,roughness:.8});
   const headMat=new THREE.MeshBasicMaterial({color:0xffc98a});
-  const poolMat=new THREE.MeshBasicMaterial({color:0xffa860,transparent:true,opacity:0.26,blending:THREE.AdditiveBlending,depthWrite:false});
+  const poolMat=new THREE.MeshBasicMaterial({color:0xffb478,transparent:true,opacity:0.4,blending:THREE.AdditiveBlending,depthWrite:false});
   const poles=[],heads=[],pools=[];
   for(let bx=-R;bx<=R;bx++)for(let bz=-R;bz<=R;bz++){
     const x=bx*CELL+BLOCK/2+1.4, z=bz*CELL+rand(-BLOCK/2,BLOCK/2);
@@ -266,12 +266,16 @@ export function buildCity(scene, opts={}){
       }`
   });
   const sky=new THREE.Mesh(skyGeo,skyMat); scene.add(sky);
-  scene.fog=new THREE.FogExp2(0x0b1017,0.0072);
+  scene.fog=new THREE.FogExp2(0x0d1218,0.0115);
 
   // ===== إضاءة =====
   const hemi=new THREE.HemisphereLight(0x2b3d58,0x1a1210,0.34); scene.add(hemi);
   const moon=new THREE.DirectionalLight(0x9fb8d8,0.24); moon.position.set(-80,140,60); scene.add(moon);
   const cityGlow=new THREE.PointLight(0xffa860,1.1,220,2); cityGlow.position.set(0,26,0); scene.add(cityGlow);
+  // هالة دافية على الشوارع
+  const streetGlow=new THREE.Mesh(new THREE.PlaneGeometry(CELL*2*(R+1),CELL*2*(R+1)),
+    new THREE.MeshBasicMaterial({color:0xff9a55,transparent:true,opacity:0.05,blending:THREE.AdditiveBlending,depthWrite:false}));
+  streetGlow.rotation.x=-Math.PI/2; streetGlow.position.y=0.12; group.add(streetGlow);
 
   // ===== شبكة بحث سريعة عن المباني =====
   const grid=new Map();
