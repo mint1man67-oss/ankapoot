@@ -723,12 +723,12 @@ export function buildCity(scene, opts={}){
   scene.fog=FOGON?new THREE.FogExp2(0x111a28,0.0072):null;
 
   // ===== إضاءة =====
-  const hemi=new THREE.HemisphereLight(0x2b3d58,0x1a1210,0.34); scene.add(hemi);
+  const hemi=new THREE.HemisphereLight(0x3a4d6a,0x241a14,0.46); scene.add(hemi);
   const moon=new THREE.DirectionalLight(0x9fb8d8,0.24); moon.position.set(-80,140,60); scene.add(moon);
   const cityGlow=new THREE.PointLight(0xffa860,1.1,220,2); cityGlow.position.set(0,26,0); scene.add(cityGlow);
   // هالة دافية على الشوارع
   const streetGlow=new THREE.Mesh(new THREE.PlaneGeometry(CELL*2*(R+1),CELL*2*(R+1)),
-    new THREE.MeshBasicMaterial({color:0xff9a55,transparent:true,opacity:0.05,blending:THREE.AdditiveBlending,depthWrite:false}));
+    new THREE.MeshBasicMaterial({color:0xff9a55,transparent:true,opacity:0.10,blending:THREE.AdditiveBlending,depthWrite:false}));
   streetGlow.rotation.x=-Math.PI/2; streetGlow.position.y=0.12; group.add(streetGlow);
 
   // ===== شبكة بحث سريعة عن المباني =====
