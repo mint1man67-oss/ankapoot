@@ -64,7 +64,7 @@ function boot(){
       const spawn=cands.sort((a,b)=>taller(b)-taller(a))[0]||city.buildings[0];
       player.reset(spawn.x,spawn.h+0.1,spawn.z);
       story=new Story({scene,city,player,hero,audio:A,ui:{objective:el('objective'),sub:el('sub')}});
-      makeWebLine();
+      makeWebLine(); makeSpark();
       loadBar.style.width='100%'; loadTxt.textContent='جاهز';
       setTimeout(()=>{ el('loading').classList.add('hidden'); el('menu').classList.remove('hidden'); },350);
     },30);
@@ -82,9 +82,16 @@ function makeWebLine(){
   scene.add(webMesh);
 }
 const _hw=new THREE.Vector3();
+let spark=null;
+function makeSpark(){
+  const g=new THREE.SphereGeometry(0.22,8,6);
+  spark=new THREE.Mesh(g,new THREE.MeshBasicMaterial({color:0xdff9f2,transparent:true,opacity:0.9}));
+  spark.visible=false; scene.add(spark);
+}
 function updateWebLine(){
-  if(!player.rope.active){ webMesh.visible=false; return; }
+  if(!player.rope.active){ webMesh.visible=false; if(spark) spark.visible=false; return; }
   webMesh.visible=true;
+  if(spark){ spark.visible=true; spark.position.copy(player.rope.anchor); const p=1+Math.sin(clock.elapsedTime*18)*0.25; spark.scale.setScalar(p); }
   hero.handWorld(_hw);
   const a=player.rope.anchor;
   const dir=a.clone().sub(_hw);
