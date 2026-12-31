@@ -224,7 +224,8 @@ export class Story{
     const p=this.player.pos;
 
     if(this.mission===0){
-      if(this.timer>this.missionGoAt && !this.queue.length && !this.speaking){ this.startM1(); }
+      // المهمة الأولى تبدأ و الراديو لسه شغال — اللاعب يقدر يتحرك بدل ما يستنى ٩٠ ثانية
+      if(this.timer>this.missionGoAt){ this.startM1(); }
       return;
     }
 
