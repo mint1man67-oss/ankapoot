@@ -208,13 +208,13 @@ export function buildCity(scene, opts={}){
   ],false);
   // طبق دش على عمود
   const dishGeo=mergeGeometries([
-    new THREE.CylinderGeometry(0.05,0.05,0.88,6).translate(0,0.44,0),
-    new THREE.ConeGeometry(0.46,0.16,14,1,true).translate(0,0.93,0)
+    new THREE.CylinderGeometry(0.05,0.05,0.8,6).translate(0,0.4,0),
+    new THREE.ConeGeometry(0.5,0.2,14,1,true).rotateX(-0.6).translate(0,0.84,0)
   ],false);
   const parGeo=new THREE.BoxGeometry(1,0.7,0.25);
-  const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0x8d979e,roughness:.34,metalness:.55,emissive:0x252c32,emissiveIntensity:0.35}),buildings.length);
+  const tanks=new THREE.InstancedMesh(tankGeo,new THREE.MeshStandardMaterial({color:0x8d979e,roughness:.34,metalness:.55,emissive:0x2e363d,emissiveIntensity:0.5}),buildings.length);
   const acs=new THREE.InstancedMesh(acGeo,new THREE.MeshStandardMaterial({color:0x9aa3ab,roughness:.55,metalness:.15,emissive:0x262d33,emissiveIntensity:0.6}),buildings.length*2);
-  const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0xdfe4e8,roughness:.45,metalness:.15,side:THREE.DoubleSide,emissive:0x2e363c,emissiveIntensity:0.7}),buildings.length);
+  const dishes=new THREE.InstancedMesh(dishGeo,new THREE.MeshStandardMaterial({color:0xdfe4e8,roughness:.45,metalness:.15,side:THREE.DoubleSide,emissive:0x3a444c,emissiveIntensity:0.9}),buildings.length);
   // فتحة سلم + ماسورة + حبل غسيل
   const pd=new THREE.Object3D();
   const hatchGeo=new THREE.BoxGeometry(1.3,0.55,1.3);
@@ -279,7 +279,8 @@ export function buildCity(scene, opts={}){
   let ti=0,ai=0,di=0;
   for(const b of buildings){
     const top=b.h;
-    dummy.position.set(b.x+rand(-b.w/3,b.w/3),top+0.02,b.z+rand(-b.d/3,b.d/3));
+    const tx=b.x+rand(-b.w/3,b.w/3), tz=b.z+rand(-b.d/3,b.d/3);
+    dummy.position.set(tx,top+0.02,tz);
     dummy.rotation.set(0,rand(0,3),0); dummy.scale.setScalar(1); dummy.updateMatrix();
     tanks.setMatrixAt(ti++,dummy.matrix);
     const nAc=Math.random()<0.55?2:1;
@@ -288,7 +289,11 @@ export function buildCity(scene, opts={}){
       dummy.rotation.set(0,rand(0,3),0); dummy.updateMatrix(); acs.setMatrixAt(ai++,dummy.matrix);
     }
     if(Math.random()<0.5){
-      dummy.position.set(b.x+rand(-b.w/3,b.w/3),top+0.02,b.z+rand(-b.d/3,b.d/3));
+      // الدش بعيد عن الخزان عشان ميتداخلوش
+      let dx2=0,dz2=0,tries=0;
+      do{ dx2=b.x+rand(-b.w/3,b.w/3); dz2=b.z+rand(-b.d/3,b.d/3); tries++; }
+      while(Math.hypot(dx2-tx,dz2-tz)<1.7 && tries<8);
+      dummy.position.set(dx2,top+0.02,dz2);
       dummy.rotation.set(0,rand(0,3),0); dummy.updateMatrix(); dishes.setMatrixAt(di++,dummy.matrix);
     }
     // حواجز السطح
