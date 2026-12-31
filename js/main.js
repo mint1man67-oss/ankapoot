@@ -362,23 +362,23 @@ function loop(){
     if(L>0.05){
       camDir.multiplyScalar(1/L);
       let hit=L;
-      const STEPS=7;
+      const STEPS=14; // خطوات أدق عشان الحيطة الرقيقة ما تعديش بين نقطتين
       for(let i=1;i<=STEPS;i++){
         const t=L*i/STEPS;
         const px=camEye.x+camDir.x*t, py=camEye.y+camDir.y*t, pz=camEye.z+camDir.z*t;
-        if(py<0.45){ hit=Math.max(2.2,t-0.5); break; }
+        if(py<0.5){ hit=Math.max(0.8,t-0.3); break; }
         let inside=false;
         const nearB=city.near(px,pz);
         for(let j=0;j<nearB.length;j++){
           const b=nearB[j];
-          if(py<b.h+0.8&&Math.abs(px-b.x)<b.w*0.5+0.6&&Math.abs(pz-b.z)<b.d*0.5+0.6){ inside=true; break; }
+          if(py<b.h+0.8&&Math.abs(px-b.x)<b.w*0.5+0.5&&Math.abs(pz-b.z)<b.d*0.5+0.5){ inside=true; break; }
         }
-        if(inside){ hit=Math.max(2.2,t-0.7); break; }
+        if(inside){ hit=Math.max(0.8,t-0.3); break; } // بنقرّب الكاميرا للاعب و مش بنعدّي الحيطة
       }
       if(hit<L-0.02){
         camera.position.copy(camEye).addScaledVector(camDir,hit);
         // لو الكاميرا اتزنقت في حيطة، ارفعها شوية عشان تبان المدينة مش الطوب
-        if(hit<3.4) camera.position.y+=(3.4-hit)*0.55;
+        if(hit<3.4) camera.position.y+=Math.min(1.5,(3.4-hit)*0.55); // لو اتزنقت نرفعها شوية
         camPos.copy(camera.position);
       }
     }
