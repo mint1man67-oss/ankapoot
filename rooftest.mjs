@@ -1,0 +1,16 @@
+import { chromium } from 'playwright';
+const b=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
+const page=await b.newPage({viewport:{width:1000,height:640}});
+const logs=[]; page.on('pageerror',e=>logs.push(e.message.slice(0,140)));
+await page.goto('http://localhost:8184/',{waitUntil:'load'});
+await page.waitForTimeout(4500);
+if(await page.isVisible('#playBtn')) await page.click('#playBtn');
+await page.waitForTimeout(1400);
+await page.evaluate(()=>{const g=window.__game;const b=g.city.buildings.find(x=>x.h>26&&x.w>14)||g.city.buildings[0];g.player.pos.set(b.x,b.h+0.4,b.z);g.player.vel.set(0,0,0);window.__roofB=b;});
+await page.waitForTimeout(1200);
+await page.evaluate(()=>{window.__closeup={ang:2.6,dist:9,h:6,ly:1.0};});
+await page.waitForTimeout(500); await page.screenshot({path:'/tmp/rt1.png'});
+await page.evaluate(()=>{window.__closeup={ang:0.6,dist:14,h:10,ly:0.5};});
+await page.waitForTimeout(450); await page.screenshot({path:'/tmp/rt2.png'});
+console.log(JSON.stringify({logs:logs.slice(0,2)}));
+await b.close();
