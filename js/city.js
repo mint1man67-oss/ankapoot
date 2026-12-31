@@ -266,7 +266,7 @@ export function buildCity(scene, opts={}){
       }`
   });
   const sky=new THREE.Mesh(skyGeo,skyMat); scene.add(sky);
-  scene.fog=new THREE.FogExp2(0x0d1218,0.0115);
+  scene.fog=new THREE.FogExp2(0x131a22,0.0075);
 
   // ===== إضاءة =====
   const hemi=new THREE.HemisphereLight(0x2b3d58,0x1a1210,0.34); scene.add(hemi);
