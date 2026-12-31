@@ -30,7 +30,7 @@ function detectQuality(){
 }
 function cityOpts(q){
   return q==='low'
-    ? {radius:5, detail:false, peds:false, cars:24, signs:12, distant:false, fog:false}
+    ? {radius:5, detail:false, peds:false, cars:24, signs:12, distant:true, fog:true}
     : {radius:6, detail:true, peds:true, cars:70, signs:22, distant:true, fog:true};
 }
 function disposeGroup(g){
