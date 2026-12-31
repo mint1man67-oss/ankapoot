@@ -18,11 +18,42 @@ const camera=new THREE.PerspectiveCamera(62,innerWidth/innerHeight,0.35,1200);
 const el=id=>document.getElementById(id);
 const loadBar=el('barFill'), loadTxt=el('loadTxt');
 let city=null, hero=null, player=null, story=null, heroLight=null, heroFill=null;
+// ===== الجودة =====
+let quality='medium';
+function detectQuality(){
+  const hc=navigator.hardwareConcurrency||2;
+  const mem=navigator.deviceMemory||2;
+  const dpr=window.devicePixelRatio||1;
+  if(hc<=4||mem<=4||dpr>2.5) return 'low';
+  return 'medium';
+}
+function cityOpts(q){
+  return q==='low'
+    ? {radius:4, detail:false, peds:false, cars:14, signs:7, distant:false, fog:false}
+    : {radius:6, detail:true, peds:true, cars:40, signs:22, distant:true, fog:true};
+}
+function disposeGroup(g){
+  g.traverse(o=>{
+    if(o.geometry) o.geometry.dispose();
+    if(o.material){ const m=o.material; (Array.isArray(m)?m:[m]).forEach(mm=>{ if(mm.map) mm.map.dispose(); mm.dispose(); }); }
+  });
+}
+function rebuildCity(q){
+  quality=q;
+  if(city){ scene.remove(city.group); disposeGroup(city.group); }
+  city=buildCity(scene, cityOpts(q));
+  if(player) player.city=city;
+  if(story) story.city=city;
+  renderer.setPixelRatio(q==='low'?0.85:1);
+  document.querySelectorAll('[data-q]').forEach(b=>b.classList.toggle('on',b.dataset.q===q));
+}
 
 function boot(){
   loadBar.style.width='18%'; loadTxt.textContent='بتبني الشوارع…';
   setTimeout(()=>{
-    city=buildCity(scene,{radius:6});
+    quality=detectQuality();
+    city=buildCity(scene, cityOpts(quality));
+    renderer.setPixelRatio(quality==='low'?0.85:1);
     loadBar.style.width='58%'; loadTxt.textContent='بتركّب المباني…';
     setTimeout(()=>{
       hero=new Hero(); scene.add(hero.group);
@@ -136,7 +167,7 @@ function onWeb(){
 
 // ===== حلقة اللعب =====
 const clock=new THREE.Clock();
-let fpsAcc=0, fpsN=0, fpsShown=0;
+let fpsAcc=0, fpsN=0, fpsShown=0, lowFpsCount=0;
 const camPos=new THREE.Vector3(0,40,0);
 const tmpV=new THREE.Vector3();
 let landPose=0;
@@ -205,7 +236,14 @@ function loop(){
   renderer.render(scene,camera);
 
   fpsAcc+=dt; fpsN++;
-  if(fpsAcc>0.5){ fpsShown=Math.round(fpsN/fpsAcc); fpsAcc=0; fpsN=0; el('fps').textContent=fpsShown+' FPS'; }
+  if(fpsAcc>0.5){
+    fpsShown=Math.round(fpsN/fpsAcc); fpsAcc=0; fpsN=0;
+    el('fps').textContent=fpsShown+' FPS · '+(quality==='low'?'منخفض':'متوسط');
+    if(running&&quality==='medium'){
+      lowFpsCount=fpsShown<26?lowFpsCount+1:0;
+      if(lowFpsCount>6){ lowFpsCount=0; rebuildCity('low'); }
+    }
+  }
 }
 
 function updateHUD(){
@@ -249,6 +287,8 @@ el('playBtn').onclick=()=>{
   story.start();
   clock.getDelta();
 };
+document.querySelectorAll('[data-q]').forEach(b=>{ b.onclick=()=>rebuildCity(b.dataset.q); });
+window.__setQuality=(q)=>rebuildCity(q);
 el('ctrlBtn').onclick=()=>el('controls').classList.remove('hidden');
 el('ctrlClose').onclick=()=>el('controls').classList.add('hidden');
 el('creditsBtn').onclick=()=>el('credits').classList.remove('hidden');
