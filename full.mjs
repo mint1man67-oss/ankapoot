@@ -4,9 +4,9 @@ const page=await b.newPage({viewport:{width:900,height:560}});
 const errs=[]; page.on('pageerror',e=>errs.push('PAGEERR '+e.message));
 page.on('console',m=>{if(m.type()==='error')errs.push('CONSOLE '+m.text().slice(0,100));});
 await page.goto('http://localhost:8182/',{waitUntil:'load'});
-await page.waitForTimeout(3500);
+await page.waitForTimeout(3000);
 if(await page.isVisible('#playBtn')) await page.click('#playBtn');
-for(let i=0;i<20;i++){ await page.waitForTimeout(500); const m=await page.evaluate(()=>window.__game&&window.__game.story?window.__game.story.mission:-1); if(m>0) break; }
+await page.waitForTimeout(400);
 await page.evaluate(()=>{
   const g=window.__game;
   const key=(c,d)=>window.dispatchEvent(new KeyboardEvent(d?'keydown':'keyup',{code:c,bubbles:true}));
@@ -50,6 +50,8 @@ while(Date.now()-t0<106000){
   await page.waitForTimeout(1500);
   const st=await page.evaluate(()=>{const g=window.__game;return {s:window.__auto.state,done:!!(g.story&&g.story.done),txt:document.body.innerText.slice(0,90)};});
   console.log(((Date.now()-t0)/1000).toFixed(0)+'s '+JSON.stringify(st.s)+' done='+st.done);
+  const mis=st.s&&st.s.m;
+  if(mis===2){ console.log('M2 STARTED at '+((Date.now()-t0)/1000).toFixed(0)+'s'); await page.screenshot({path:'/tmp/sessA.png'}); break; }
   if(st.done||st.txt.includes('آخر الليل')){console.log('ENDING'); await page.screenshot({path:'/tmp/full-end.png'}); break;}
   if((Date.now()-t0)/1000>34*(shot+1)){shot++; await page.screenshot({path:`/tmp/full-${shot}.png`});}
 }
