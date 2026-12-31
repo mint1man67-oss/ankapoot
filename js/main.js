@@ -378,9 +378,22 @@ function loop(){
       if(hit<L-0.02){
         camera.position.copy(camEye).addScaledVector(camDir,hit);
         // لو الكاميرا اتزنقت في حيطة، ارفعها شوية عشان تبان المدينة مش الطوب
-        if(hit<3.4) camera.position.y+=Math.min(1.5,(3.4-hit)*0.55); // لو اتزنقت نرفعها شوية
-        camPos.copy(camera.position);
+        if(hit<3.4) camera.position.y+=Math.min(1.5,(3.4-hit)*0.55);
       }
+      // تصحيح نهائي: لو الكاميرا لسه جوّه مبنى، قرّبها ناحية اللاعب لحد ما تخرج (عمرها ما تدخل الجيو)
+      for(let g2=0;g2<12;g2++){
+        const cx=camera.position.x, cy=camera.position.y, cz=camera.position.z;
+        let inside=false;
+        const nb=city.near(cx,cz);
+        for(let j=0;j<nb.length;j++){
+          const bd=nb[j];
+          if(cy<bd.h+0.15&&Math.abs(cx-bd.x)<bd.w*0.5+0.3&&Math.abs(cz-bd.z)<bd.d*0.5+0.3){ inside=true; break; }
+        }
+        if(!inside) break;
+        camera.position.lerp(camEye,0.4);
+        if(camera.position.distanceTo(camEye)<0.55) break;
+      }
+      camPos.copy(camera.position);
     }
   }
   if(window.__closeup&&player){
