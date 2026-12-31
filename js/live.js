@@ -38,9 +38,9 @@ function makeToken(){
 }
 
 export class LiveCity{
-  constructor({scene,city,player,hero,audio,ui}){
+  constructor({scene,city,player,hero,audio,ui,story}){
     this.scene=scene; this.city=city; this.player=player; this.hero=hero; this.audio=audio;
-    this.ui=ui||{};
+    this.ui=ui||{}; this.story=story||null;
     this.crimes=0; this.tokens=0; this.tokenTotal=0;
     this.tokensList=[]; this.thief=null; this.crimeWait=8; this.thiefLife=0;
     this.enabled=false;
@@ -88,6 +88,7 @@ export class LiveCity{
     const t=makeThief(); t.position.copy(best); this.scene.add(t);
     this.thief={obj:t,dir:Math.random()>0.5?1:-1,axis:Math.random()>0.5?'x':'z',t:0,turn:1.2+Math.random()*2};
     this.thiefLife=0;
+    if(this.story) this.story.target=t.position.clone();
     if(this.ui.live) this.ui.live.classList.remove('hidden');
   }
 
@@ -96,6 +97,7 @@ export class LiveCity{
     this.scene.remove(this.thief.obj);
     this.thief=null;
     this.crimes++;
+    if(this.story) this.story.target=null;
     this.crimeWait=12+Math.random()*10;
     this.syncCounters();
     if(this.ui.live) this.ui.live.classList.add('hidden');
@@ -152,8 +154,9 @@ export class LiveCity{
       o.position.y=Math.abs(Math.sin(t.t*9))*0.12;
       const d=o.position.distanceTo(p);
       if(this.ui.liveDist) this.ui.liveDist.textContent=Math.round(d)+' م';
+      if(this.story) this.story.target.copy(o.position);
       if(d<3.2){ this.catchThief(); }
-      else if(this.thiefLife>45){ this.scene.remove(o); this.thief=null; this.crimeWait=6; if(this.ui.live) this.ui.live.classList.add('hidden'); }
+      else if(this.thiefLife>45){ this.scene.remove(o); this.thief=null; if(this.story) this.story.target=null; this.crimeWait=6; if(this.ui.live) this.ui.live.classList.add('hidden'); }
     } else {
       this.crimeWait-=dt;
       if(this.crimeWait<=0 && this.enabled) this.spawnThief();
